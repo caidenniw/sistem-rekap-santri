@@ -1,0 +1,147 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\ActivityCategory;
+use App\Exceptions\AttendanceConflict;
+use App\Models\Activity;
+use App\Models\AttendanceSession;
+use App\Models\AttendanceStatus;
+use App\Models\Student;
+use App\Services\SaveAttendance;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+class AttendanceController extends Controller
+{
+    public function index(Request $request): View|RedirectResponse
+    {
+        $query = $this->activities($request);
+        $category = ActivityCategory::forRole($request->user()->role);
+        $today = today()->toDateString();
+        if ($request->hasAny(['activity_id', 'date'])) {
+            $request->merge(['date' => $request->input('date') ?: $today]);
+            try {
+                $data = $request->validate([
+                    'activity_id' => ['required', 'integer', 'min:1'],
+                    'date' => $this->dateRules($today),
+                ]);
+            } catch (ValidationException $invalid) {
+                throw $invalid->redirectTo(route('presensi.index'));
+            }
+            $query->findOrFail($data['activity_id']);
+
+            return redirect()->route('presensi.show', ['activity' => $data['activity_id'], 'date' => $data['date']]);
+        }
+        $activities = $this->ordered($query->where(fn (Builder $q) => $q->where('is_active', true)
+            ->orWhereIn('id', AttendanceSession::select('activity_id'))));
+
+        return view('attendance.index', compact('activities', 'category', 'today'));
+    }
+
+    public function show(Request $request, string $activity, string $date): View
+    {
+        [$activity, $session] = $this->context($request, $activity, $date);
+        $filters = $this->filters($request);
+        $savedIds = $session?->records()->select('student_id');
+        $students = Student::search($filters['q'])->where(function (Builder $q) use ($activity, $savedIds): void {
+            if ($activity->is_active) {
+                $q->where('is_active', true);
+            }
+            if ($savedIds) {
+                $q->orWhereIn('id', $savedIds);
+            }
+        })->orderBy('name')->orderBy('id')->paginate(25)->appends(['q' => $filters['q']]);
+        $ids = $students->getCollection()->modelKeys();
+        $records = $session?->records()->whereIntegerInRaw('student_id', $ids)->with('status')->get()->keyBy('student_id') ?? collect();
+        $statuses = AttendanceStatus::where('is_active', true)->orderBy('label')->orderBy('id')->get();
+        $hadir = $statuses->firstWhere('code', 'HADIR');
+        $params = ['activity' => $activity->id, 'date' => $date] + $filters;
+
+        return view('attendance.show', compact('activity', 'session', 'date', 'students', 'records', 'statuses', 'hadir', 'params', 'filters'));
+    }
+
+    public function save(Request $request, string $activity, string $date, SaveAttendance $writer): RedirectResponse|Response
+    {
+        [$activity] = $this->context($request, $activity, $date);
+        $params = ['activity' => $activity->id, 'date' => $date] + $this->filters($request);
+        $returnTo = route('presensi.show', $params);
+        try {
+            $data = $request->validate([
+                'revision' => ['required', 'integer', 'min:0'],
+                'statuses' => ['required', 'array', 'max:25'],
+                'statuses.*' => ['nullable', 'integer', 'min:1'],
+                'reasons' => ['sometimes', 'array', 'max:25'],
+                'reasons.*' => ['nullable', 'string', 'max:255'],
+            ]);
+            foreach (array_keys($data['statuses']) as $id) {
+                if (! is_int($id) || $id < 1) {
+                    throw ValidationException::withMessages(['statuses' => 'Kode peserta tidak sah.']);
+                }
+            }
+            $reasons = $data['reasons'] ?? [];
+            if (array_diff_key($reasons, $data['statuses'])) {
+                throw ValidationException::withMessages(['reasons' => 'Alasan tidak mempunyai pasangan status.']);
+            }
+            $changed = $writer->save($request->user(), $activity, $date, (int) $data['revision'], $data['statuses'], $reasons);
+        } catch (ValidationException $invalid) {
+            throw $invalid->redirectTo($returnTo);
+        } catch (AttendanceConflict $conflict) {
+            return response()->view('attendance.conflict', ['message' => $conflict->getMessage(), 'params' => $params], 409);
+        }
+
+        return redirect()->to($returnTo)->with('status', $changed ? 'Presensi tersimpan.' : 'Tidak ada perubahan.');
+    }
+
+    public function history(Request $request, string $activity, string $date, string $student): View
+    {
+        [$activity, $session] = $this->context($request, $activity, $date);
+        abort_unless($session, 404);
+        $record = $session->records()->where('student_id', $student)->with('student')->firstOrFail();
+        $query = $this->filters($request);
+        $listPage = $request->query('presensi_page');
+        $back = ['activity' => $activity, 'date' => $date, 'q' => $query['q'], 'page' => max(1, (int) (is_scalar($listPage) ? $listPage : 1))];
+        $changes = $record->changes()->with(['fromStatus:id,label', 'toStatus:id,label', 'actor:id,name'])->orderByDesc('id')->paginate(25)
+            ->appends(['q' => $back['q'], 'presensi_page' => $back['page']]);
+
+        return view('attendance.history', compact('activity', 'record', 'date', 'changes', 'back'));
+    }
+
+    private function activities(Request $request): Builder
+    {
+        return Activity::where('category', ActivityCategory::forRole($request->user()->role)?->value);
+    }
+
+    private function ordered(Builder $query)
+    {
+        return $query->get()->sortBy(fn (Activity $activity) => [$activity->group->order(), $activity->id])->values();
+    }
+
+    private function context(Request $request, string $id, string $date): array
+    {
+        $valid = validator(['date' => $date], ['date' => $this->dateRules(today()->toDateString())]);
+        abort_if($valid->fails(), 422, 'Gunakan tanggal yang sah dan tidak setelah hari ini.');
+        $activity = $this->activities($request)->findOrFail($id);
+        $session = AttendanceSession::where('activity_id', $activity->id)->where('attendance_date', $date)->first();
+        abort_if(! $activity->is_active && ! $session, 404);
+
+        return [$activity, $session];
+    }
+
+    private function dateRules(string $today): array
+    {
+        return ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:1000-01-01', 'before_or_equal:'.$today];
+    }
+
+    private function filters(Request $request): array
+    {
+        $q = $request->query('q');
+        $page = $request->query('page');
+
+        return ['q' => is_string($q) ? mb_substr(trim($q), 0, 120) : '', 'page' => max(1, (int) (is_scalar($page) ? $page : 1))];
+    }
+}

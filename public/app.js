@@ -1,0 +1,85 @@
+document.querySelector('[data-error-summary]')?.focus();
+
+const roster = document.querySelector('[data-attendance-form]');
+if (roster) {
+    const rows = [...roster.querySelectorAll('[data-attendance-row]')].map(row => {
+        const status = row.querySelector('[data-attendance-status]');
+        const reason = row.querySelector('[data-attendance-reason]');
+        return { status, reason, input: reason?.querySelector('input') };
+    });
+    const changes = roster.querySelector('[data-attendance-changes]');
+    const submit = roster.querySelector('button[type="submit"]');
+    let pending = false;
+
+    const warn = event => {
+        event.preventDefault();
+        event.returnValue = true;
+    };
+    const update = () => {
+        let count = 0;
+        for (const { status, reason, input } of rows) {
+            const changed = status.value !== status.dataset.savedStatus;
+            if (changed) count += 1;
+            if (reason) {
+                reason.hidden = !changed && !reason.hasAttribute('data-reason-error');
+                input.required = changed && status.value !== '';
+            }
+        }
+        changes.textContent = count ? `${count} perubahan belum disimpan` : '';
+        if (count && !pending) window.addEventListener('beforeunload', warn);
+        else window.removeEventListener('beforeunload', warn);
+    };
+    changes.hidden = false;
+    roster.addEventListener('change', update);
+    roster.addEventListener('submit', event => {
+        if (pending) {
+            event.preventDefault();
+            return;
+        }
+        pending = true;
+        submit.disabled = true;
+        submit.textContent = 'Menyimpan…';
+        window.removeEventListener('beforeunload', warn);
+    });
+    window.addEventListener('pageshow', () => {
+        pending = false;
+        submit.disabled = false;
+        submit.textContent = 'Simpan presensi';
+        update();
+    });
+    update();
+
+    const bulk = roster.querySelector('[data-fill-attendance]');
+    if (bulk) {
+        bulk.hidden = false;
+        bulk.addEventListener('click', () => {
+            for (const select of roster.querySelectorAll('[data-attendance-row]:not([data-no-bulk]) [data-attendance-status]')) {
+                if (!select.value) select.value = bulk.dataset.fillAttendance;
+            }
+            update();
+        });
+    }
+}
+
+const reportFilters = document.querySelector('[data-report-filters]');
+if (reportFilters) {
+    const group = reportFilters.elements.category;
+    const activity = reportFilters.elements.activity_id;
+    const alignActivities = clearSelection => {
+        for (const option of activity.querySelectorAll('[data-report-category]')) {
+            const outside = group.value !== '' && option.dataset.reportCategory !== group.value;
+            if (outside && option.selected && clearSelection) activity.value = '';
+            option.disabled = outside && !option.selected;
+            option.hidden = option.disabled;
+        }
+    };
+    alignActivities(false);
+    group.addEventListener('change', () => alignActivities(true));
+    activity.addEventListener('change', () => alignActivities(false));
+}
+
+const printReport = document.querySelector('[data-print-report]');
+if (printReport) {
+    printReport.hidden = false;
+    printReport.addEventListener('click', () => window.print());
+}

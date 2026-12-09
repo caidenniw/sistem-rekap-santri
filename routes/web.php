@@ -1,0 +1,58 @@
+<?php
+
+use App\Http\Controllers\ActivityController;
+use App\Http\Controllers\AttendanceController;
+use App\Http\Controllers\AttendanceStatusController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\StudentController;
+use App\Http\Controllers\UserController;
+use App\Http\Middleware\ActiveAccount;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('guest')->group(function () {
+    Route::view('/login', 'auth.login')->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.store');
+});
+
+Route::middleware(['auth', 'auth.session', ActiveAccount::class])->group(function () {
+    Route::get('/', HomeController::class)->name('home');
+    Route::post('/logout', [AuthController::class, 'endSession'])->name('logout');
+    Route::view('/kata-sandi', 'auth.password')->name('password.edit');
+    Route::put('/kata-sandi', [AuthController::class, 'updatePassword'])->name('password.update');
+
+    Route::middleware('can:manage-master')->group(function () {
+        foreach ([
+            'santri' => [StudentController::class, 'santri'],
+            'kegiatan' => [ActivityController::class, 'kegiatan'],
+            'status' => [AttendanceStatusController::class, 'status-kehadiran'],
+            'pengguna' => [UserController::class, 'pengguna'],
+        ] as $name => [$controller, $path]) {
+            Route::name($name.'.')->prefix($path)->controller($controller)->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::get('/buat', 'create')->name('create');
+                Route::post('/', 'store')->name('store');
+                Route::get('/{record}/edit', 'edit')->whereNumber('record')->name('edit');
+                Route::patch('/{record}', 'update')->whereNumber('record')->name('update');
+                Route::patch('/{record}/keaktifan', 'active')->whereNumber('record')->name('active');
+            });
+        }
+        Route::put('/pengguna/{record}/kata-sandi', [UserController::class, 'resetPassword'])->whereNumber('record')->name('pengguna.password');
+    });
+
+    Route::middleware('can:record-attendance')->prefix('presensi')->name('presensi.')->controller(AttendanceController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{activity}/{date}', 'show')->whereNumber('activity')->name('show');
+        Route::put('/{activity}/{date}', 'save')->whereNumber('activity')->name('save');
+        Route::get('/{activity}/{date}/riwayat/{student}', 'history')->whereNumber(['activity', 'student'])->name('history');
+    });
+
+    Route::middleware('can:view-reports')->prefix('rekap')->name('rekap.')->controller(ReportController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/kegiatan', 'kegiatan')->name('kegiatan');
+        Route::get('/santri', 'students')->name('students');
+        Route::get('/santri/{student}', 'student')->whereNumber('student')->name('santri');
+        Route::get('/cetak', 'print')->name('print');
+    });
+});
