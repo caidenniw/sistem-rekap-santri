@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Lambang Pondok Pesantren Syech Ahmad Chatib">
+  <defs>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2e7a58"/>
+      <stop offset=".55" stop-color="#15543e"/>
+      <stop offset="1" stop-color="#0d3729"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2d98b"/>
+      <stop offset="1" stop-color="#b98f2e"/>
+    </linearGradient>
+    <mask id="moon-cut">
+      <rect width="120" height="120" fill="#fff"/>
+      <circle cx="63.6" cy="34.8" r="6.4" fill="#000"/>
+    </mask>
+  </defs>
+  <path d="M60 6 75.3 23 98.2 21.8 97 44.7 114 60 97 75.3 98.2 98.2 75.3 97 60 114 44.7 97 21.8 98.2 23 75.3 6 60 23 44.7 21.8 21.8 44.7 23Z" fill="url(#gold)"/>
+  <g transform="translate(60 60) scale(.9) translate(-60 -60)">
+    <path d="M60 6 75.3 23 98.2 21.8 97 44.7 114 60 97 75.3 98.2 98.2 75.3 97 60 114 44.7 97 21.8 98.2 23 75.3 6 60 23 44.7 21.8 21.8 44.7 23Z" fill="url(#leaf)"/>
+  </g>
+  <g transform="translate(60 60) scale(.78) translate(-60 -60)">
+    <path d="M60 6 75.3 23 98.2 21.8 97 44.7 114 60 97 75.3 98.2 98.2 75.3 97 60 114 44.7 97 21.8 98.2 23 75.3 6 60 23 44.7 21.8 21.8 44.7 23Z" fill="#f7f2e2"/>
+  </g>
+  <circle cx="60" cy="35" r="6.8" fill="url(#gold)" mask="url(#moon-cut)"/>
+  <g fill="none" stroke="#15543e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M60 69.5c-4.6-3.4-10.4-4.6-16.3-3.2v-17c5.9-1.4 11.7-.2 16.3 3.2Z" fill="#fffdf6"/>
+    <path d="M60 69.5c4.6-3.4 10.4-4.6 16.3-3.2v-17c-5.9-1.4-11.7-.2-16.3 3.2Z" fill="#fffdf6"/>
+    <path d="M60 52.5v17"/>
+    <path d="M48.4 54.5c3.1-.3 6 .3 8.4 1.7M48.4 58.7c3.1-.3 6 .3 8.4 1.7M48.4 62.9c3.1-.3 6 .3 8.4 1.7"/>
+    <path d="M71.6 54.5c-3.1-.3-6 .3-8.4 1.7M71.6 58.7c-3.1-.3-6 .3-8.4 1.7M71.6 62.9c-3.1-.3-6 .3-8.4 1.7"/>
+  </g>
+  <path d="m72.3 41.7 6.7-6.7 1.6 6.1-5.9 4.1Z" fill="url(#gold)" stroke="#7a5a15" stroke-width=".8"/>
+  <path d="m72.3 41.7 2.4 3.5" stroke="#7a5a15" stroke-width=".8"/>
+</svg>

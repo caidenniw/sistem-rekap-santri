@@ -19,6 +19,7 @@
             <button class="button primary" type="submit">Masuk</button>
         </form>
         <p class="login-help">Lupa kata sandi? Hubungi admin pesantren.</p>
+        <p class="login-help"><a href="{{ route('profil') }}">Kenali Pondok Pesantren &rarr;</a></p>
     </section>
 </section>
 @endsection

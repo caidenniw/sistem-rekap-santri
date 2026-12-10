@@ -11,6 +11,17 @@ class AuthAndMasterTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_public_school_profile_is_available_without_login(): void
+    {
+        $this->get('/profil-pesantren')
+            ->assertOk()
+            ->assertSee('Syech Ahmad Chatib')
+            ->assertSee('Penerimaan Santri Baru 2027/2028')
+            ->assertSee('Sistem Rekap Kegiatan Santri');
+
+        $this->get('/profil')->assertRedirect('/profil-pesantren');
+    }
+
     public function test_guests_are_redirected_and_login_normalizes_email(): void
     {
         $this->get('/')->assertRedirect('/login');

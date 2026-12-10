@@ -13,6 +13,10 @@ Sistem web presensi dan rekapitulasi kehadiran santri untuk Pondok Pesantren Sye
 
 Status kehadiran bersifat global untuk semua kegiatan: **Hadir**, **Izin**, **Sakit**, dan **Alpa**. Baris yang dikosongkan tidak dihitung sebagai Alpa.
 
+## Profil publik pesantren
+
+Halaman profil tersedia tanpa login di `/profil-pesantren` (nama rute `profil`) dan `/profil` akan dialihkan ke alamat tersebut. Halaman ini memuat profil, visi-misi, jenjang pendidikan, rutinitas santri, galeri, informasi penerimaan santri baru, kontak, serta tautan menuju sistem rekap. Tautan ke profil juga ditambahkan pada halaman login.
+
 ## Jalankan secara lokal
 
 Butuh PHP 8.3+, Composer 2, MySQL 8/InnoDB, dan ekstensi `pdo_mysql`. Di Laragon gunakan `project/public` sebagai document root. Tidak perlu Node.js untuk menjalankan aplikasi.
