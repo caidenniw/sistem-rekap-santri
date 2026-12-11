@@ -1,7 +1,7 @@
 @php($user = auth()->user())
 <nav aria-label="Navigasi utama">
     @unless($user->must_change_password)
-        <a href="{{ route('home') }}" @if(request()->routeIs('home')) aria-current="page" @endif>Dashboard</a>
+        <a href="{{ route('dashboard') }}" @if(request()->routeIs('dashboard')) aria-current="page" @endif>Dashboard</a>
         @can('manage-master')
             @foreach(['santri' => 'Data Santri', 'kegiatan' => 'Data Kegiatan', 'pengguna' => 'Data Pengguna', 'status' => 'Status Kehadiran'] as $key => $label)
                 @if(Route::has($key.'.index'))<a href="{{ route($key.'.index') }}" @if(request()->routeIs($key.'.*')) aria-current="page" @endif>{{ $label }}</a>@endif

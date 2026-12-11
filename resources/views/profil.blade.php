@@ -15,7 +15,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/profil/emblem.svg') }}">
     <link rel="stylesheet" href="{{ asset('profil.css') }}">
-    <script>document.documentElement.classList.add('js');</script>
+    <script src="{{ asset('profil-init.js') }}"></script>
 </head>
 <body>
 <a class="skip-link" href="#utama">Lewati ke isi</a>
@@ -36,7 +36,7 @@
             <a href="#sistem">Sistem Rekap</a>
             <a href="#pendaftaran">Pendaftaran</a>
         </nav>
-        <a class="btn btn--gold btn--small header-cta" href="{{ route('login') }}">Masuk Sistem</a>
+        <a class="btn btn--gold btn--small header-cta" href="{{ auth()->check() ? route('dashboard') : route('login') }}">{{ auth()->check() ? 'Dashboard' : 'Masuk Sistem' }}</a>
         <button class="nav-toggle" type="button" aria-controls="navigasi" aria-expanded="false">
             Menu <span aria-hidden="true"></span>
         </button>
@@ -64,9 +64,6 @@
                 <div><dt>4</dt><dd>Jenjang pendidikan</dd></div>
             </dl>
         </div>
-        <a class="scroll-cue" href="#tentang" aria-label="Gulir ke bagian tentang">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 4v16M6 14l6 6 6-6"/></svg>
-        </a>
     </section>
 
     <section class="section section--surface" id="tentang">
@@ -88,7 +85,7 @@
                 <img src="{{ asset('images/profil/tahfizh.jpg') }}" width="900" height="1600" alt="Santri membaca Al-Qur'an saat kegiatan tahfizh" loading="lazy">
                 <figcaption>
                     <strong>Hidup bersama Al-Qur'an</strong>
-                    <span>Koto Tuo · Ampek Angkek · Agam</span>
+                    <span>Koto Tuo · Ampek Angkek</span>
                 </figcaption>
             </figure>
         </div>
@@ -411,7 +408,7 @@
                 <a href="#sistem">Sistem Rekap</a>
                 <a href="#pendaftaran">Pendaftaran</a>
                 <a href="#kontak">Kontak</a>
-                <a href="{{ route('login') }}">Masuk Sistem</a>
+                <a href="{{ auth()->check() ? route('dashboard') : route('login') }}">{{ auth()->check() ? 'Dashboard' : 'Masuk Sistem' }}</a>
             </nav>
         </div>
         <div class="footer-bottom">

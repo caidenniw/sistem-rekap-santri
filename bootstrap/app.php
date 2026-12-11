@@ -18,6 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Tunnel/proxy HTTPS (ngrok, Cloudflare, load balancer) agar URL dan cookie memakai skema yang benar.
         $middleware->trustProxies(at: '*');
+        $middleware->redirectGuestsTo('/login');
+        $middleware->redirectUsersTo('/dashboard');
         $middleware->web(append: [PrivatePage::class], replace: [PreventRequestForgery::class => VerifySessionToken::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -40,7 +40,7 @@ class AuthController extends Controller
 
         return $request->user()->must_change_password
             ? redirect()->route('password.edit')
-            : redirect()->intended(route('home'));
+            : redirect()->intended(route('dashboard'));
     }
 
     public static function endSession(Request $request): RedirectResponse
@@ -62,6 +62,6 @@ class AuthController extends Controller
         $request->user()->changePassword($data['password'], false, $data['current_password']);
         $request->session()->regenerate(true);
 
-        return redirect()->route('home')->with('status', 'Kata sandi diperbarui.');
+        return redirect()->route('dashboard')->with('status', 'Kata sandi diperbarui.');
     }
 }

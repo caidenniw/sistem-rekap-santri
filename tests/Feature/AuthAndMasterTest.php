@@ -13,21 +13,24 @@ class AuthAndMasterTest extends TestCase
 
     public function test_public_school_profile_is_available_without_login(): void
     {
-        $this->get('/profil-pesantren')
+        $this->get('/')
             ->assertOk()
             ->assertSee('Syech Ahmad Chatib')
             ->assertSee('Penerimaan Santri Baru 2027/2028')
             ->assertSee('Sistem Rekap Kegiatan Santri');
 
-        $this->get('/profil')->assertRedirect('/profil-pesantren');
+        $this->get('/profil-pesantren')->assertRedirect('/');
+        $this->get('/profil')->assertRedirect('/');
     }
 
     public function test_guests_are_redirected_and_login_normalizes_email(): void
     {
-        $this->get('/')->assertRedirect('/login');
+        $this->get('/dashboard')->assertRedirect('/login');
         User::factory()->create(['email' => 'staff@example.test', 'role' => 'akademik', 'must_change_password' => false]);
-        $this->post('/login', ['email' => 'STAFF@EXAMPLE.TEST', 'password' => 'password'])->assertRedirect('/');
-        $this->get('/')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $this->post('/login', ['email' => 'STAFF@EXAMPLE.TEST', 'password' => 'password'])->assertRedirect('/dashboard');
+        $this->get('/dashboard')->assertOk()->assertHeader('Cache-Control', 'no-store, private');
+        $this->get('/')->assertOk()->assertSee('Syech Ahmad Chatib');
+        $this->get('/login')->assertRedirect('/dashboard');
         $this->post('/logout')->assertRedirect('/login');
         $this->assertGuest();
     }
@@ -46,12 +49,12 @@ class AuthAndMasterTest extends TestCase
         $user = User::factory()->create(['role' => 'wakur', 'must_change_password' => true]);
         DB::table('sessions')->insert(['id' => 'other-session', 'user_id' => $user->id, 'payload' => '', 'last_activity' => time()]);
         $this->post('/login', ['email' => $user->email, 'password' => 'password'])->assertRedirect('/kata-sandi');
-        $this->get('/')->assertRedirect('/kata-sandi');
+        $this->get('/dashboard')->assertRedirect('/kata-sandi');
         $new = ['password' => 'ChangedPass123!', 'password_confirmation' => 'ChangedPass123!'];
         $this->put('/kata-sandi', $new + ['current_password' => 'wrong'])->assertSessionHasErrors('current_password');
-        $this->put('/kata-sandi', $new + ['current_password' => 'password'])->assertRedirect('/');
+        $this->put('/kata-sandi', $new + ['current_password' => 'password'])->assertRedirect('/dashboard');
         $this->assertDatabaseMissing('sessions', ['id' => 'other-session']);
-        $this->get('/')->assertOk();
+        $this->get('/dashboard')->assertOk();
     }
 
     public function test_inactive_user_cannot_start_or_continue_session(): void
@@ -59,7 +62,7 @@ class AuthAndMasterTest extends TestCase
         $user = User::factory()->create(['role' => 'pengasuhan', 'is_active' => false]);
         $this->from('/login')->post('/login', ['email' => $user->email, 'password' => 'password'])->assertSessionHasErrors('email');
         $this->assertGuest();
-        $this->actingAs($user)->get('/')->assertRedirect('/login');
+        $this->actingAs($user)->get('/dashboard')->assertRedirect('/login');
         $this->assertGuest();
     }
 
@@ -136,7 +139,7 @@ class AuthAndMasterTest extends TestCase
         $user = User::factory()->create(['role' => 'akademik', 'must_change_password' => false]);
         $stamp = auth()->guard('web')->hashPasswordForCookie($user->getAuthPassword());
         $user->changePassword('ResetPassword123!', true);
-        $this->actingAs($user->fresh())->withSession(['password_hash_web' => $stamp])->get('/')->assertRedirect('/login');
+        $this->actingAs($user->fresh())->withSession(['password_hash_web' => $stamp])->get('/dashboard')->assertRedirect('/login');
         $this->assertGuest();
     }
 

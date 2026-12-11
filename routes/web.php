@@ -11,8 +11,9 @@ use App\Http\Controllers\UserController;
 use App\Http\Middleware\ActiveAccount;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/profil-pesantren', 'profil')->name('profil');
-Route::redirect('/profil', '/profil-pesantren');
+Route::view('/', 'profil')->name('profil');
+Route::redirect('/profil-pesantren', '/', 301);
+Route::redirect('/profil', '/', 301);
 
 Route::middleware('guest')->group(function () {
     Route::view('/login', 'auth.login')->name('login');
@@ -20,7 +21,7 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware(['auth', 'auth.session', ActiveAccount::class])->group(function () {
-    Route::get('/', HomeController::class)->name('home');
+    Route::get('/dashboard', HomeController::class)->name('dashboard');
     Route::post('/logout', [AuthController::class, 'endSession'])->name('logout');
     Route::view('/kata-sandi', 'auth.password')->name('password.edit');
     Route::put('/kata-sandi', [AuthController::class, 'updatePassword'])->name('password.update');

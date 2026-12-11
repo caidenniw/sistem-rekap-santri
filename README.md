@@ -15,7 +15,7 @@ Status kehadiran bersifat global untuk semua kegiatan: **Hadir**, **Izin**, **Sa
 
 ## Profil publik pesantren
 
-Halaman profil tersedia tanpa login di `/profil-pesantren` (nama rute `profil`) dan `/profil` akan dialihkan ke alamat tersebut. Halaman ini memuat profil, visi-misi, jenjang pendidikan, rutinitas santri, galeri, informasi penerimaan santri baru, kontak, serta tautan menuju sistem rekap. Tautan ke profil juga ditambahkan pada halaman login.
+Halaman profil tersedia tanpa login di `/` (nama rute `profil`). Alamat lama `/profil-pesantren` dan `/profil` dialihkan permanen ke `/`. Setelah masuk, petugas diarahkan ke dashboard di `/dashboard` (nama rute `dashboard`). Halaman profil memuat profil, visi-misi, jenjang pendidikan, rutinitas santri, galeri, informasi penerimaan santri baru, kontak, serta tautan menuju sistem rekap. Tautan ke profil juga ditambahkan pada halaman login.
 
 ## Jalankan secara lokal
 

@@ -41,22 +41,22 @@ class RoleAccessTest extends TestCase
 
     public function test_each_role_sees_only_its_menu_and_routes(): void
     {
-        $this->actor('admin')->get('/')->assertOk()
+        $this->actor('admin')->get('/dashboard')->assertOk()
             ->assertSee('Data Santri')->assertSee('Data Kegiatan')->assertSee('Data Pengguna')
             ->assertSee('Status Kehadiran')->assertSee('Rekapitulasi Kehadiran')
             ->assertDontSee('Presensi PBM');
 
-        $this->actor('akademik')->get('/')->assertOk()
+        $this->actor('akademik')->get('/dashboard')->assertOk()
             ->assertSee('Presensi PBM')->assertSee('Presensi Salat Zuhur')->assertSee('Presensi Salat Asar')
             ->assertSee('Rekap Akademik')->assertDontSee('Presensi Tahfiz')->assertDontSee('Presensi Salat Subuh')
             ->assertDontSee('Data Santri');
 
-        $this->actor('pengasuhan')->get('/')->assertOk()
+        $this->actor('pengasuhan')->get('/dashboard')->assertOk()
             ->assertSee('Presensi Tahfiz')->assertSee('Presensi Salat Subuh')->assertSee('Presensi Salat Magrib')
             ->assertSee('Presensi Salat Isya')->assertSee('Rekap Pengasuhan')->assertDontSee('Presensi PBM')
             ->assertDontSee('Data Santri');
 
-        $this->actor('wakur')->get('/')->assertOk()
+        $this->actor('wakur')->get('/dashboard')->assertOk()
             ->assertSee('Rekap Per Kegiatan')->assertSee('Rekap Per Santri')->assertSee('Filter Periode')
             ->assertSee('Cetak Laporan')->assertDontSee('Data Santri')->assertDontSee('Presensi PBM');
 

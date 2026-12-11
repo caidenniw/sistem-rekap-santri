@@ -12,7 +12,7 @@
     @auth
         <div class="app-shell">
             <aside class="side no-print">
-                <a class="brand" href="{{ route('home') }}"><span class="seal" aria-hidden="true">R</span><span>Rekap Kegiatan<br>Santri</span></a>
+                <a class="brand" href="{{ route('dashboard') }}"><span class="seal" aria-hidden="true">R</span><span>Rekap Kegiatan<br>Santri</span></a>
                 <div class="desktop-menu">@include('layouts.menu')</div>
                 <details class="mobile-menu"><summary>Menu</summary>@include('layouts.menu')</details>
             </aside>
@@ -21,8 +21,8 @@
     @endauth
     <main id="utama" class="@auth content @else public-content @endauth" tabindex="-1">
         @auth
-            @unless(request()->routeIs('home'))
-                <a class="breadcrumb no-print" href="{{ route('home') }}">Beranda</a>
+            @unless(request()->routeIs('dashboard'))
+                <a class="breadcrumb no-print" href="{{ route('dashboard') }}">Beranda</a>
             @endunless
         @endauth
         @if(session('status')) <p class="notice no-print" role="status">{{ session('status') }}</p> @endif
