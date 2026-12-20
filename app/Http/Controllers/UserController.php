@@ -31,9 +31,38 @@ class UserController extends MasterController
         return [
             'name' => ['required', 'string', 'max:120'],
             'email' => ['bail', 'required', 'string', 'email', 'max:254', $this->unique('users', 'email', $record)],
-            'role' => $record ? ['missing'] : ['required', Rule::enum(UserRole::class)->except(UserRole::Admin)],
+            'role' => ['required', Rule::enum(UserRole::class)->except(UserRole::Admin)],
             'password' => $record ? ['missing'] : PasswordBytes::rules(),
         ];
+    }
+
+    protected function persist(Model $record, array $data): void
+    {
+        DB::transaction(function () use ($record, $data): void {
+            parent::persist($record, $data);
+            // A new role changes the menus and gates; force a fresh login.
+            if (! $record->wasRecentlyCreated && $record->wasChanged('role')) {
+                $record->revokeSessions();
+            }
+        });
+    }
+
+    protected function savedMessage(Model $entry, bool $created): string
+    {
+        if ($created) {
+            return "Akun {$entry->name} dibuat sebagai {$entry->role->label()}. Berikan email dan kata sandi sementara secara pribadi; ia wajib menggantinya saat pertama masuk.";
+        }
+
+        return $entry->wasChanged('role')
+            ? "Akun {$entry->name} sekarang berperan sebagai {$entry->role->label()}. Ia perlu masuk ulang."
+            : "Data akun {$entry->name} diperbarui.";
+    }
+
+    protected function activeMessage(Model $entry): string
+    {
+        return $entry->is_active
+            ? "Akun {$entry->name} diaktifkan kembali dan bisa masuk lagi."
+            : "Akun {$entry->name} dinonaktifkan. Ia tidak bisa masuk sampai diaktifkan kembali.";
     }
 
     protected function setActive(Model $entry, bool $active): void

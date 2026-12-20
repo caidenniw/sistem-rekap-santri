@@ -15,6 +15,14 @@ enum ActivityCategory: string
         };
     }
 
+    public function recorder(): string
+    {
+        return match ($this) {
+            self::Akademik => 'Petugas akademik',
+            self::Pengasuhan => 'Petugas pengasuhan',
+        };
+    }
+
     public static function forRole(UserRole $role): ?self
     {
         return match ($role) {

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\MasterRequest;
 use App\Models\AttendanceStatus;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Validation\ValidationException;
 
 class AttendanceStatusController extends MasterController
 {
@@ -20,7 +21,16 @@ class AttendanceStatusController extends MasterController
 
         return [
             'code' => $record ? ['missing'] : $code,
-            'label' => $record ? ['missing'] : ['required', 'string', 'max:60'],
+            'label' => ['required', 'string', 'max:60'],
         ];
+    }
+
+    protected function setActive(Model $entry, bool $active): void
+    {
+        // The roster's "Isi Hadir" shortcut depends on the HADIR status.
+        if (! $active && $entry->code === 'HADIR') {
+            throw ValidationException::withMessages(['is_active' => 'Status HADIR dipakai untuk pengisian cepat presensi dan tidak bisa diarsipkan.']);
+        }
+        parent::setActive($entry, $active);
     }
 }

@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ActivityCategory;
+use App\Enums\UserRole;
 use App\Models\Activity;
 use App\Models\AttendanceSession;
+use App\Models\AttendanceStatus;
 use App\Models\Student;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -41,6 +44,24 @@ class HomeController extends Controller
         $studentCount = Student::where('is_active', true)->count();
         $activityCount = $activities->count();
 
-        return view('home', compact('user', 'activities', 'todayRecords', 'monthRecords', 'todaySessions', 'studentCount', 'activityCount'));
+        // Recorded students per activity today, for the officer's checklist.
+        $todayByActivity = $scope ? DB::table('attendance_records as records')
+            ->join('attendance_sessions as sessions', 'sessions.id', '=', 'records.attendance_session_id')
+            ->join('students', 'students.id', '=', 'records.student_id')
+            ->where('students.is_active', true)
+            ->whereDate('sessions.attendance_date', today())
+            ->whereIn('sessions.activity_id', $activityIds)
+            ->groupBy('sessions.activity_id')
+            ->selectRaw('sessions.activity_id as activity_id, count(*) as total')
+            ->pluck('total', 'activity_id') : collect();
+
+        $setup = $user->role === UserRole::Admin ? [
+            ['done' => AttendanceStatus::where('is_active', true)->where('code', 'HADIR')->exists(), 'label' => 'Status kehadiran (minimal HADIR) sudah ada', 'route' => 'status.index'],
+            ['done' => $activities->contains('category', ActivityCategory::Akademik) && $activities->contains('category', ActivityCategory::Pengasuhan), 'label' => 'Kegiatan untuk bagian akademik dan pengasuhan sudah dibuat', 'route' => 'kegiatan.index'],
+            ['done' => $studentCount > 0, 'label' => 'Data santri sudah diisi', 'route' => 'santri.index'],
+            ['done' => User::where('is_active', true)->whereIn('role', [UserRole::Akademik->value, UserRole::Pengasuhan->value])->exists(), 'label' => 'Akun petugas presensi sudah dibuat', 'route' => 'pengguna.index'],
+        ] : [];
+
+        return view('home', compact('user', 'activities', 'todayRecords', 'monthRecords', 'todaySessions', 'studentCount', 'activityCount', 'todayByActivity', 'setup'));
     }
 }

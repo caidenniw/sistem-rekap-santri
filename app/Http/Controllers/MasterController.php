@@ -76,16 +76,24 @@ abstract class MasterController extends Controller
 
     public function store(MasterRequest $request): RedirectResponse
     {
-        $this->persist(new $this->model, $request->validated());
+        $entry = new $this->model;
+        $this->persist($entry, $request->validated());
 
-        return redirect()->route($this->resource.'.index')->with('status', 'Data tersimpan.');
+        return redirect()->route($this->resource.'.index')->with('status', $this->savedMessage($entry, true));
     }
 
     public function update(MasterRequest $request, string $record): RedirectResponse
     {
-        $this->persist($this->findRecord($record), $request->validated());
+        $entry = $this->findRecord($record);
+        $this->persist($entry, $request->validated());
 
-        return redirect()->route($this->resource.'.index')->with('status', 'Perubahan tersimpan.');
+        return redirect()->route($this->resource.'.index')
+            ->with('status', $entry->wasChanged() ? $this->savedMessage($entry, false) : 'Tidak ada perubahan.');
+    }
+
+    protected function savedMessage(Model $entry, bool $created): string
+    {
+        return $created ? 'Data tersimpan.' : 'Perubahan tersimpan.';
     }
 
     protected function unique(string $table, string $field, ?Model $record = null): \Illuminate\Validation\Rules\Unique
@@ -95,7 +103,7 @@ abstract class MasterController extends Controller
         return $record ? $rule->ignoreModel($record) : $rule;
     }
 
-    private function persist(Model $record, array $data): void
+    protected function persist(Model $record, array $data): void
     {
         try {
             $record->fill($data)->save();
@@ -115,7 +123,12 @@ abstract class MasterController extends Controller
         $request->validate(['is_active' => ['required', 'boolean']]);
         $this->setActive($entry, $request->boolean('is_active'));
 
-        return back()->with('status', $entry->is_active ? 'Data diaktifkan.' : 'Data diarsipkan.');
+        return back()->with('status', $this->activeMessage($entry));
+    }
+
+    protected function activeMessage(Model $entry): string
+    {
+        return $entry->is_active ? 'Data diaktifkan.' : 'Data diarsipkan.';
     }
 
     protected function setActive(Model $entry, bool $active): void

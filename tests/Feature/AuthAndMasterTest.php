@@ -116,6 +116,31 @@ class AuthAndMasterTest extends TestCase
         $this->get('/santri')->assertForbidden();
     }
 
+    public function test_admin_can_change_role_but_not_to_admin_and_hadir_cannot_be_archived(): void
+    {
+        $this->actingAs(User::factory()->create(['role' => 'admin', 'must_change_password' => false]));
+        $user = User::factory()->create(['role' => 'akademik', 'must_change_password' => false]);
+        DB::table('sessions')->insert(['id' => 'old-role', 'user_id' => $user->id, 'payload' => '', 'last_activity' => time()]);
+        $base = ['name' => $user->name, 'email' => $user->email];
+
+        $this->patch("/pengguna/$user->id", $base + ['role' => 'admin'])->assertSessionHasErrors('role');
+        $this->patch("/pengguna/$user->id", $base + ['role' => 'pengasuhan'])->assertRedirect('/pengguna');
+        $this->assertSame('pengasuhan', $user->fresh()->role->value);
+        $this->assertDatabaseMissing('sessions', ['id' => 'old-role']);
+
+        $this->post('/status-kehadiran', ['code' => 'HADIR', 'label' => 'Hadir']);
+        $hadir = DB::table('attendance_statuses')->where('code', 'HADIR')->value('id');
+        $this->patch("/status-kehadiran/$hadir", ['label' => 'Hadir tepat waktu'])->assertRedirect('/status-kehadiran');
+        $this->assertDatabaseHas('attendance_statuses', ['id' => $hadir, 'label' => 'Hadir tepat waktu']);
+        $this->patch("/status-kehadiran/$hadir/keaktifan", ['is_active' => '0'])->assertSessionHasErrors('is_active');
+        $this->assertDatabaseHas('attendance_statuses', ['id' => $hadir, 'is_active' => true]);
+
+        $this->post('/kegiatan', ['name' => 'Belajar', 'category' => 'akademik', 'group' => 'pbm']);
+        $activity = DB::table('activities')->where('name', 'Belajar')->value('id');
+        $this->patch("/kegiatan/$activity", ['name' => 'Belajar', 'category' => 'pengasuhan', 'group' => 'tahfiz'])->assertRedirect('/kegiatan');
+        $this->assertDatabaseHas('activities', ['id' => $activity, 'category' => 'pengasuhan', 'group' => 'tahfiz']);
+    }
+
     public function test_invalid_master_value_returns_to_form_without_rendering_error(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin', 'must_change_password' => false]));

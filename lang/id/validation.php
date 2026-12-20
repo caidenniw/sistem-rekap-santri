@@ -22,6 +22,7 @@ return [
         'numeric' => ':attribute minimal :min.',
         'string' => ':attribute minimal :min karakter.',
     ],
+    'missing' => ':attribute tidak boleh diubah.',
     'present' => ':attribute harus dikirim.',
     'prohibited' => ':attribute tidak boleh diubah.',
     'regex' => 'Format :attribute tidak sah.',
@@ -32,7 +33,7 @@ return [
     'attributes' => [
         'name' => 'Nama', 'email' => 'Email', 'password' => 'Kata sandi',
         'password_confirmation' => 'Konfirmasi kata sandi', 'current_password' => 'Kata sandi saat ini',
-        'student_number' => 'Kode santri', 'category' => 'Petugas', 'group' => 'Jenis kegiatan', 'code' => 'Kode status',
+        'student_number' => 'Kode santri', 'category' => 'Bagian', 'role' => 'Peran', 'is_active' => 'Keaktifan', 'group' => 'Jenis kegiatan', 'code' => 'Kode status',
         'label' => 'Nama status', 'student_id' => 'Santri',
         'activity_id' => 'Kegiatan', 'from' => 'Dari tanggal', 'to' => 'Sampai tanggal',
     ],

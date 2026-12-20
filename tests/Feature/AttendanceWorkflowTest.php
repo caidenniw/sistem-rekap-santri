@@ -66,7 +66,7 @@ class AttendanceWorkflowTest extends TestCase
         $this->put($subuh, $input)->assertNotFound();
         $this->actor('pengasuhan')->get($this->attendanceUrl('Salat Subuh', '2025-02-30'))->assertUnprocessable();
         $this->put($this->attendanceUrl('Salat Subuh', '2025-01-21'), $input)->assertUnprocessable();
-        $this->put($subuh, ['revision' => 0, 'statuses' => array_fill(1, 26, $this->statusId('HADIR'))])->assertSessionHasErrors('statuses');
+        $this->put($subuh, ['revision' => 0, 'statuses' => array_fill(1, 101, $this->statusId('HADIR'))])->assertSessionHasErrors('statuses');
         $this->put($this->attendanceUrl('PBM'), $input)->assertNotFound();
         $this->assertDatabaseCount('attendance_sessions', 0);
     }

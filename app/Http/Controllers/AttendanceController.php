@@ -18,6 +18,8 @@ use Illuminate\View\View;
 
 class AttendanceController extends Controller
 {
+    private const PER_PAGE = 100;
+
     public function index(Request $request): View|RedirectResponse
     {
         $query = $this->activities($request);
@@ -55,14 +57,15 @@ class AttendanceController extends Controller
             if ($savedIds) {
                 $q->orWhereIn('id', $savedIds);
             }
-        })->orderBy('name')->orderBy('id')->paginate(25)->appends(['q' => $filters['q']]);
+        })->orderBy('name')->orderBy('id')->paginate(self::PER_PAGE)->appends(['q' => $filters['q']]);
         $ids = $students->getCollection()->modelKeys();
         $records = $session?->records()->whereIntegerInRaw('student_id', $ids)->with('status')->get()->keyBy('student_id') ?? collect();
-        $statuses = AttendanceStatus::where('is_active', true)->orderBy('label')->orderBy('id')->get();
+        $statuses = AttendanceStatus::where('is_active', true)->orderByRaw("code = 'HADIR' desc")->orderBy('id')->get();
+        $sessionTotal = $session?->records()->count() ?? 0;
         $hadir = $statuses->firstWhere('code', 'HADIR');
         $params = ['activity' => $activity->id, 'date' => $date] + $filters;
 
-        return view('attendance.show', compact('activity', 'session', 'date', 'students', 'records', 'statuses', 'hadir', 'params', 'filters'));
+        return view('attendance.show', compact('activity', 'session', 'date', 'students', 'records', 'statuses', 'hadir', 'params', 'filters', 'sessionTotal'));
     }
 
     public function save(Request $request, string $activity, string $date, SaveAttendance $writer): RedirectResponse|Response
@@ -73,9 +76,9 @@ class AttendanceController extends Controller
         try {
             $data = $request->validate([
                 'revision' => ['required', 'integer', 'min:0'],
-                'statuses' => ['required', 'array', 'max:25'],
+                'statuses' => ['required', 'array', 'max:'.self::PER_PAGE],
                 'statuses.*' => ['nullable', 'integer', 'min:1'],
-                'reasons' => ['sometimes', 'array', 'max:25'],
+                'reasons' => ['sometimes', 'array', 'max:'.self::PER_PAGE],
                 'reasons.*' => ['nullable', 'string', 'max:255'],
             ]);
             foreach (array_keys($data['statuses']) as $id) {

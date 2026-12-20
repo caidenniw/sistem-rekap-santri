@@ -17,12 +17,12 @@
                 <details class="mobile-menu"><summary>Menu</summary>@include('layouts.menu')</details>
             </aside>
             <div class="app-area">
-                <header class="app-header no-print"><span>Pondok Pesantren Syech Ahmad Chatib Al Minangkabawi</span><strong>{{ auth()->user()->role->label() }}</strong></header>
+                <header class="app-header no-print"><span>Pondok Pesantren Syech Ahmad Chatib Al Minangkabawi</span><span class="who"><strong>{{ auth()->user()->name }}</strong>@if(auth()->user()->name !== auth()->user()->role->label()) · {{ auth()->user()->role->label() }}@endif</span></header>
     @endauth
     <main id="utama" class="@auth content @else public-content @endauth" tabindex="-1">
         @auth
             @unless(request()->routeIs('dashboard'))
-                <a class="breadcrumb no-print" href="{{ route('dashboard') }}">Beranda</a>
+                <a class="breadcrumb no-print" href="{{ route('dashboard') }}">Kembali ke Beranda</a>
             @endunless
         @endauth
         @if(session('status')) <p class="notice no-print" role="status">{{ session('status') }}</p> @endif
@@ -34,6 +34,17 @@
         @endif
         @yield('content')
     </main>
-    @auth </div></div> @endauth
+    @auth </div></div>
+        <dialog class="confirm-dialog no-print" aria-labelledby="confirm-title" aria-describedby="confirm-text" data-confirm-dialog>
+            <form method="dialog">
+                <h2 id="confirm-title"></h2>
+                <p id="confirm-text"></p>
+                <div class="actions">
+                    <button class="button secondary" value="cancel" autofocus>Batal</button>
+                    <button class="button danger" value="ok" data-confirm-ok></button>
+                </div>
+            </form>
+        </dialog>
+    @endauth
 </body>
 </html>

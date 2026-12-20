@@ -1,40 +1,36 @@
 @php($user = auth()->user())
+@php($link = fn (string $route, string $label, bool $current, array $query = []) => '<a href="'.e(route($route, $query)).'"'.($current ? ' aria-current="page"' : '').'>'.e($label).'</a>')
 <nav aria-label="Navigasi utama">
     @unless($user->must_change_password)
-        <a href="{{ route('dashboard') }}" @if(request()->routeIs('dashboard')) aria-current="page" @endif>Dashboard</a>
+        {!! $link('dashboard', 'Beranda', request()->routeIs('dashboard')) !!}
+
         @can('manage-master')
-            @foreach(['santri' => 'Data Santri', 'kegiatan' => 'Data Kegiatan', 'pengguna' => 'Data Pengguna', 'status' => 'Status Kehadiran'] as $key => $label)
-                @if(Route::has($key.'.index'))<a href="{{ route($key.'.index') }}" @if(request()->routeIs($key.'.*')) aria-current="page" @endif>{{ $label }}</a>@endif
-            @endforeach
-            @if(Route::has('rekap.index'))<a href="{{ route('rekap.index') }}" @if(request()->routeIs('rekap.*')) aria-current="page" @endif>Rekapitulasi Kehadiran</a>@endif
+            <p class="nav-group">Data master</p>
+            {!! $link('santri.index', 'Data Santri', request()->routeIs('santri.*')) !!}
+            {!! $link('kegiatan.index', 'Data Kegiatan', request()->routeIs('kegiatan.*')) !!}
+            {!! $link('status.index', 'Status Kehadiran', request()->routeIs('status.*')) !!}
+            <p class="nav-group">Akses</p>
+            {!! $link('pengguna.index', 'Data Pengguna', request()->routeIs('pengguna.*')) !!}
         @endcan
 
-        @if(in_array($user->role, [App\Enums\UserRole::Akademik, App\Enums\UserRole::Pengasuhan], true))
+        @can('record-attendance')
+            <p class="nav-group">Presensi</p>
             @foreach($menuActivities as $activity)
-                <a href="{{ route('presensi.index', ['activity_id' => $activity->id]) }}"
-                    @if(request()->routeIs('presensi.*') && (string) request()->route('activity') === (string) $activity->id) aria-current="page" @endif>
-                    Presensi {{ $activity->name }}
-                </a>
+                {!! $link('presensi.index', 'Presensi '.$activity->name, request()->routeIs('presensi.*') && (string) request()->route('activity') === (string) $activity->id, ['activity_id' => $activity->id]) !!}
             @endforeach
-            <a href="{{ route('rekap.index') }}" @if(request()->routeIs('rekap.index')) aria-current="page" @endif>
-                {{ $user->role === App\Enums\UserRole::Akademik ? 'Rekap Akademik' : 'Rekap Pengasuhan' }}
-            </a>
-        @endif
-
-        @if($user->role === App\Enums\UserRole::Wakur)
-            <a href="{{ route('rekap.kegiatan') }}" @if(request()->routeIs('rekap.kegiatan')) aria-current="page" @endif>Rekap Per Kegiatan</a>
-            <a href="{{ route('rekap.students') }}" @if(request()->routeIs('rekap.students', 'rekap.santri')) aria-current="page" @endif>Rekap Per Santri</a>
-            <a href="{{ route('rekap.index') }}" @if(request()->routeIs('rekap.index')) aria-current="page" @endif>Filter Periode</a>
-            <a href="{{ route('rekap.print') }}">Cetak Laporan</a>
-        @endif
-
-        @if($user->role === App\Enums\UserRole::Admin)
-            @if(Route::has('rekap.kegiatan'))<a href="{{ route('rekap.kegiatan') }}" @if(request()->routeIs('rekap.kegiatan')) aria-current="page" @endif>Rekap Per Kegiatan</a>@endif
-            @if(Route::has('rekap.students'))<a href="{{ route('rekap.students') }}" @if(request()->routeIs('rekap.students', 'rekap.santri')) aria-current="page" @endif>Rekap Per Santri</a>@endif
-        @endif
+            <p class="nav-group">Laporan</p>
+            {!! $link('rekap.index', $user->role === App\Enums\UserRole::Akademik ? 'Rekap Akademik' : 'Rekap Pengasuhan', request()->routeIs('rekap.*')) !!}
+        @elsecan('view-reports')
+            <p class="nav-group">Laporan</p>
+            {!! $link('rekap.kegiatan', 'Rekap Per Kegiatan', request()->routeIs('rekap.kegiatan')) !!}
+            {!! $link('rekap.students', 'Rekap Per Santri', request()->routeIs('rekap.students', 'rekap.santri')) !!}
+            {!! $link('rekap.index', 'Filter Periode', request()->routeIs('rekap.index')) !!}
+            {!! $link('rekap.print', 'Cetak Laporan', request()->routeIs('rekap.print')) !!}
+        @endcan
     @endunless
     <div class="account-menu">
-        <a href="{{ route('password.edit') }}" @if(request()->routeIs('password.*')) aria-current="page" @endif>Ganti kata sandi</a>
+        <p class="nav-group">Akun</p>
+        {!! $link('password.edit', 'Ganti kata sandi', request()->routeIs('password.*')) !!}
         <form action="{{ route('logout') }}" method="post">@csrf<button type="submit">Keluar</button></form>
     </div>
 </nav>

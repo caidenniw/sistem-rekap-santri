@@ -26,13 +26,13 @@
         <header class="roster-heading">
             <div>
                 <h2 id="roster-heading">Daftar presensi</h2>
-                <p class="muted">{{ $records->count() }} dari {{ $students->count() }} tersimpan di halaman ini</p>
+                <p class="muted">{{ $records->count() }} dari {{ $students->count() }} tersimpan di halaman ini @if($students->lastPage() > 1 && $filters['q'] === '') · {{ $sessionTotal }} dari {{ $students->total() }} di seluruh sesi @endif</p>
             </div>
             @if($hadir && $activity->is_active)
-                <button class="button secondary" type="button" data-fill-attendance="{{ $hadir->id }}" hidden>Isi Hadir untuk baris kosong di halaman ini</button>
+                <button class="button secondary" type="button" data-fill-attendance="{{ $hadir->id }}" hidden>Tandai semua yang kosong Hadir</button>
             @endif
         </header>
-        <p class="muted roster-help">Baris kosong tidak dihitung. Simpan sebelum mencari atau pindah halaman.</p>
+        <p class="muted roster-help">Pilih status tiap santri, lalu tekan <strong>Simpan presensi</strong>. Santri yang dibiarkan kosong tidak dihitung (bukan Alpa). Untuk mengubah status yang sudah tersimpan, isi alasannya.</p>
         <ul class="roster-list" role="list">
             @foreach($students as $student)
                     @php
@@ -49,15 +49,25 @@
                         <small>{{ $student->student_number }} @unless($student->is_active) · Arsip @endunless</small>
                         @if(!$entry)<span class="badge neutral">Belum dicatat</span>@else<span class="badge">Tersimpan: {{ $entry->status->label }}</span>@endif
                     </div>
-                    <div class="roster-status">
-                        <label for="status-{{ $student->id }}">Status <span class="visually-hidden">untuk {{ $student->name }}</span></label>
-                        <select id="status-{{ $student->id }}" name="statuses[{{ $student->id }}]" data-attendance-status data-saved-status="{{ $entry?->attendance_status_id }}" @required($entry !== null) @if($statusError) aria-invalid="true" aria-describedby="error-status-{{ $student->id }}" @endif>
-                            <option value="" @selected($selected === '') @disabled($entry !== null)>Pilih status</option>
-                                @foreach($statuses as $status)<option value="{{ $status->id }}" @selected($selected === (string) $status->id)>{{ $status->label }}</option>@endforeach
-                                @if($entry && !$entry->status->is_active)<option value="{{ $entry->status->id }}" @selected($selected === (string) $entry->status->id)>{{ $entry->status->label }} (arsip)</option>@endif
-                        </select>
+                    @php
+                        $options = $statuses->map(fn ($status) => [$status->id, $status->label, $status->code]);
+                        if ($entry && ! $entry->status->is_active) {
+                            $options->push([$entry->status->id, $entry->status->label.' (arsip)', $entry->status->code]);
+                        }
+                    @endphp
+                    <fieldset class="roster-status" data-attendance-status data-saved-status="{{ $entry?->attendance_status_id }}" @if($statusError) aria-invalid="true" aria-describedby="error-status-{{ $student->id }}" @endif>
+                        <legend class="visually-hidden">Status {{ $student->name }}</legend>
+                        <input type="hidden" name="statuses[{{ $student->id }}]" value="">
+                        <div class="status-pills">
+                            @foreach($options as [$id, $label, $code])
+                                <label class="pill" data-code="{{ $code }}">
+                                    <input type="radio" name="statuses[{{ $student->id }}]" value="{{ $id }}" @checked($selected === (string) $id) @required($entry !== null)>
+                                    <span>{{ $label }}</span>
+                                </label>
+                            @endforeach
+                        </div>
                         @if($statusError)<span id="error-status-{{ $student->id }}" class="field-error">{{ $statusError }}</span>@endif
-                    </div>
+                    </fieldset>
                     @if($entry)
                         <div class="roster-context">
                             <div class="roster-reason" data-attendance-reason @if($reasonError) data-reason-error @endif>
