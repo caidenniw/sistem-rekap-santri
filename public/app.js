@@ -24,6 +24,19 @@ document.addEventListener('submit', event => {
 // Clicking the dimmed backdrop cancels.
 confirmDialog?.addEventListener('click', event => { if (event.target === confirmDialog) confirmDialog.close('cancel'); });
 
+const mobileMenu = document.querySelector('.mobile-menu');
+if (mobileMenu) {
+    const summary = mobileMenu.querySelector('summary');
+    document.addEventListener('click', event => {
+        if (mobileMenu.open && !mobileMenu.contains(event.target)) mobileMenu.open = false;
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || !mobileMenu.open) return;
+        mobileMenu.open = false;
+        summary?.focus();
+    });
+}
+
 const roster = document.querySelector('[data-attendance-form]');
 if (roster) {
     const rows = [...roster.querySelectorAll('[data-attendance-row]')].map(row => {
@@ -34,6 +47,7 @@ if (roster) {
     const valueOf = group => group.querySelector('input[type="radio"]:checked')?.value ?? '';
     const changes = roster.querySelector('[data-attendance-changes]');
     const submit = roster.querySelector('button[type="submit"]');
+    const submitLabel = submit.textContent;
     let pending = false;
 
     const warn = event => {
@@ -51,7 +65,7 @@ if (roster) {
                 input.required = changed && value !== '';
             }
         }
-        changes.textContent = count ? `${count} perubahan belum disimpan` : '';
+        changes.textContent = count ? `${count} isian belum tersimpan` : '';
         if (count && !pending) window.addEventListener('beforeunload', warn);
         else window.removeEventListener('beforeunload', warn);
     };
@@ -70,7 +84,7 @@ if (roster) {
     window.addEventListener('pageshow', () => {
         pending = false;
         submit.disabled = false;
-        submit.textContent = 'Simpan presensi';
+        submit.textContent = submitLabel;
         update();
     });
     update();

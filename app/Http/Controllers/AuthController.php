@@ -62,6 +62,6 @@ class AuthController extends Controller
         $request->user()->changePassword($data['password'], false, $data['current_password']);
         $request->session()->regenerate(true);
 
-        return redirect()->route('dashboard')->with('status', 'Kata sandi diperbarui.');
+        return redirect()->route('dashboard')->with('status', 'Kata sandi berhasil diganti. Perangkat lain sudah dikeluarkan.');
     }
 }

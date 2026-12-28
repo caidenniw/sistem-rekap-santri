@@ -52,7 +52,7 @@ class AttendanceWorkflowTest extends TestCase
         $this->put($this->attendanceUrl('Tahfiz'), ['revision' => 0, 'statuses' => [$a => $this->statusId('SAKIT'), $b => $this->statusId('ALPA')]])->assertRedirect();
         $this->assertDatabaseCount('attendance_sessions', 2);
         $this->assertDatabaseCount('attendance_records', 3);
-        $this->get($subuh)->assertSee('Belum dicatat');
+        $this->get($subuh)->assertSee('Belum diisi');
         $this->assertDatabaseCount('attendance_changes', 3);
     }
 
@@ -123,7 +123,7 @@ class AttendanceWorkflowTest extends TestCase
     {
         $url = $this->attendanceUrl('Salat Subuh');
         $this->actor('pengasuhan')->put($url, ['revision' => 0, 'statuses' => [$this->student() => $this->statusId('HADIR')]])->assertRedirect();
-        $this->get($url)->assertOk()->assertSeeText('1 dari 13 tersimpan di halaman ini');
-        $this->get($url.'?q=Rizky')->assertOk()->assertSeeText('0 dari 1 tersimpan di halaman ini');
+        $this->get($url)->assertOk()->assertSeeText('Sudah tersimpan: 1 dari 13 santri di halaman ini');
+        $this->get($url.'?q=Rizky')->assertOk()->assertSeeText('Sudah tersimpan: 0 dari 1 santri di halaman ini');
     }
 }

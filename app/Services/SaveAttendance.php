@@ -39,14 +39,14 @@ class SaveAttendance
                 $reason = $reasons[$studentId] ?? null;
                 $field = 'statuses.'.$studentId;
                 if (! $students->has($studentId) || ($old === null && (! $activity->is_active || ! $students[$studentId]))) {
-                    $errors[$field] = 'Santri ini tidak dapat ditambahkan pada sesi tersebut.';
+                    $errors[$field] = 'Santri ini tidak dapat diisi pada kegiatan dan tanggal tersebut.';
                 } elseif ($new === null && $old !== null) {
-                    $errors[$field] = 'Status yang sudah tersimpan tidak boleh dikosongkan.';
+                    $errors[$field] = 'Status yang sudah tersimpan tidak dapat dikosongkan.';
                 } elseif ($new !== null && (int) $new !== $old && ! $options->get($new)) {
-                    $errors[$field] = 'Status harus aktif dan tersedia.';
+                    $errors[$field] = 'Status yang dipilih tidak tersedia atau sudah diarsipkan.';
                 } elseif ($new !== null && (int) $new !== $old) {
                     if ($old !== null && ($reason === null || $reason === '')) {
-                        $errors['reasons.'.$studentId] = 'Alasan wajib diisi saat mengoreksi status.';
+                        $errors['reasons.'.$studentId] = 'Alasan perubahan wajib diisi.';
                     } else {
                         $changes[$studentId] = [$old, (int) $new, $old === null ? null : $reason];
                     }

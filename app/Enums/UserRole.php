@@ -22,10 +22,20 @@ enum UserRole: string
     public function description(): string
     {
         return match ($this) {
-            self::Admin => 'Mengelola data santri, kegiatan, status, dan akun petugas. Melihat semua rekap. Tidak mengisi presensi.',
-            self::Akademik => 'Mengisi presensi kegiatan akademik (mis. PBM, Salat Zuhur, Salat Asar). Melihat rekap akademik saja.',
-            self::Pengasuhan => 'Mengisi presensi kegiatan pengasuhan/asrama (mis. Tahfiz, Salat Subuh, Magrib, Isya). Melihat rekap pengasuhan saja.',
-            self::Wakur => 'Melihat dan mencetak semua rekap. Tidak mengisi presensi dan tidak mengubah data.',
+            self::Admin => 'Mengelola data santri, kegiatan, status kehadiran, dan akun petugas. Dapat melihat semua rekap, tetapi tidak mengisi presensi.',
+            self::Akademik => 'Mengisi presensi kegiatan akademik (mis. PBM, Salat Zuhur, Salat Asar) dan melihat rekap kehadiran bagian akademik.',
+            self::Pengasuhan => 'Mengisi presensi kegiatan pengasuhan (mis. Tahfiz, Salat Subuh, Salat Magrib, Salat Isya) dan melihat rekap kehadiran bagian pengasuhan.',
+            self::Wakur => 'Melihat, memfilter, dan mencetak semua rekap kehadiran. Tidak mengisi presensi dan tidak mengubah data.',
+        };
+    }
+
+    public function homeMessage(): string
+    {
+        return match ($this) {
+            self::Admin => 'Anda dapat mengelola data santri, kegiatan, status kehadiran, dan akun petugas, serta melihat semua rekap kehadiran.',
+            self::Akademik => 'Anda dapat mengisi presensi kegiatan akademik dan melihat rekap kehadiran bagian akademik.',
+            self::Pengasuhan => 'Anda dapat mengisi presensi kegiatan pengasuhan dan melihat rekap kehadiran bagian pengasuhan.',
+            self::Wakur => 'Anda dapat melihat, memfilter, dan mencetak semua rekap kehadiran.',
         };
     }
 }

@@ -74,9 +74,10 @@ class AuthAndMasterTest extends TestCase
         $this->post('/santri', $input)->assertSessionHasErrors('student_number');
         $id = DB::table('students')->where('student_number', '003')->value('id');
         $this->get('/santri')->assertOk()->assertSee('003');
-        $this->patch("/santri/$id/keaktifan", ['is_active' => false])->assertRedirect();
-        $this->get('/santri')->assertDontSee('Santri Contoh C');
-        $this->get('/santri?state=arsip')->assertSee('Santri Contoh C');
+        $this->patch("/santri/$id/keaktifan", ['is_active' => false])->assertRedirect()
+            ->assertSessionHas('status', 'Santri "Santri Contoh C" diarsipkan. Riwayat dan rekapnya tetap tersimpan.');
+        $this->get('/santri')->assertOk()->assertDontSee('<th scope="row">Santri Contoh C</th>', false);
+        $this->get('/santri?state=arsip')->assertSee('<th scope="row">Santri Contoh C</th>', false);
     }
 
     public function test_catalog_requires_group_and_keeps_name_unique_within_category(): void

@@ -56,6 +56,7 @@ Route::middleware(['auth', 'auth.session', ActiveAccount::class])->group(functio
         Route::get('/', 'index')->name('index');
         Route::get('/kegiatan', 'kegiatan')->name('kegiatan');
         Route::get('/santri', 'students')->name('students');
+        Route::get('/pilih-santri', 'pick')->name('pick');
         Route::get('/santri/{student}', 'student')->whereNumber('student')->name('santri');
         Route::get('/cetak', 'print')->name('print');
     });

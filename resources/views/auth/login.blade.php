@@ -11,15 +11,15 @@
     </header>
     <section class="login-form" aria-labelledby="masuk">
         <h1 id="masuk">Masuk ke akun</h1>
-        <p class="muted">Gunakan akun yang diberikan oleh pesantren.</p>
+        <p class="muted">Masuk dengan akun yang diberikan admin pesantren.</p>
         <form method="post" action="{{ route('login.store') }}" aria-labelledby="masuk">
             @csrf
             <x-field name="email" label="Email" type="email" autocomplete="username" spellcheck="false" enterkeyhint="next" maxlength="254" required />
             <x-field name="password" label="Kata sandi" type="password" autocomplete="current-password" enterkeyhint="done" required />
             <button class="button primary" type="submit">Masuk</button>
         </form>
-        <p class="login-help">Lupa kata sandi? Hubungi admin pesantren.</p>
-        <p class="login-help"><a href="{{ route('profil') }}">Kenali Pondok Pesantren &rarr;</a></p>
+        <p class="login-help">Lupa kata sandi? Minta admin pesantren mengatur ulang kata sandi Anda.</p>
+        <p class="login-help"><a class="button secondary" href="{{ route('profil') }}">Kenali Pondok Pesantren &rarr;</a></p>
     </section>
 </section>
 @endsection

@@ -56,10 +56,12 @@ class HomeController extends Controller
             ->pluck('total', 'activity_id') : collect();
 
         $setup = $user->role === UserRole::Admin ? [
-            ['done' => AttendanceStatus::where('is_active', true)->where('code', 'HADIR')->exists(), 'label' => 'Status kehadiran (minimal HADIR) sudah ada', 'route' => 'status.index'],
-            ['done' => $activities->contains('category', ActivityCategory::Akademik) && $activities->contains('category', ActivityCategory::Pengasuhan), 'label' => 'Kegiatan untuk bagian akademik dan pengasuhan sudah dibuat', 'route' => 'kegiatan.index'],
-            ['done' => $studentCount > 0, 'label' => 'Data santri sudah diisi', 'route' => 'santri.index'],
-            ['done' => User::where('is_active', true)->whereIn('role', [UserRole::Akademik->value, UserRole::Pengasuhan->value])->exists(), 'label' => 'Akun petugas presensi sudah dibuat', 'route' => 'pengguna.index'],
+            ['done' => AttendanceStatus::where('is_active', true)->where('code', 'HADIR')->exists(), 'label' => 'Status kehadiran utama (HADIR) sudah tersedia', 'route' => 'status.index'],
+            ['done' => $activities->contains('category', ActivityCategory::Akademik), 'label' => 'Kegiatan akademik aktif sudah dibuat', 'route' => 'kegiatan.index'],
+            ['done' => $activities->contains('category', ActivityCategory::Pengasuhan), 'label' => 'Kegiatan pengasuhan aktif sudah dibuat', 'route' => 'kegiatan.index'],
+            ['done' => $studentCount > 0, 'label' => 'Data santri aktif sudah diisi', 'route' => 'santri.index'],
+            ['done' => User::where('is_active', true)->where('role', UserRole::Akademik->value)->exists(), 'label' => 'Akun petugas akademik sudah aktif', 'route' => 'pengguna.index'],
+            ['done' => User::where('is_active', true)->where('role', UserRole::Pengasuhan->value)->exists(), 'label' => 'Akun petugas pengasuhan sudah aktif', 'route' => 'pengguna.index'],
         ] : [];
 
         return view('home', compact('user', 'activities', 'todayRecords', 'monthRecords', 'todaySessions', 'studentCount', 'activityCount', 'todayByActivity', 'setup'));

@@ -32,6 +32,25 @@ class ReportController extends Controller
         return $this->studentList($request, $report, false);
     }
 
+    public function pick(Request $request): View
+    {
+        $context = $this->filters($request);
+        $q = $request->query('q');
+        $q = is_string($q) ? mb_substr(trim($q), 0, 120) : '';
+        $scope = ActivityCategory::forRole($request->user()->role);
+        $recorded = DB::table('attendance_records as records')
+            ->join('attendance_sessions as sessions', 'sessions.id', '=', 'records.attendance_session_id')
+            ->join('activities', 'activities.id', '=', 'sessions.activity_id')
+            ->when($scope, fn ($query, ActivityCategory $category) => $query->where('activities.category', $category->value))
+            ->select('records.student_id');
+        $students = Student::search($q)
+            ->where(fn ($group) => $group->where('is_active', true)->orWhereIn('id', $recorded))
+            ->orderBy('name')->orderBy('id')->paginate(25)->appends(['q' => $q]);
+        $filters = collect($context['filters'])->except('student_id')->all();
+
+        return view('reports.students', compact('filters', 'q', 'students'));
+    }
+
     public function student(Request $request, AttendanceReport $report, string $student): View|Response
     {
         return $this->studentDetail($request, $report, (int) $student, false);
@@ -89,12 +108,12 @@ class ReportController extends Controller
             $base = $report->baseQuery($request->user(), $filters);
             $totals = $report->totals($base);
             $count = $this->count($totals);
-            $activities = $this->scopedActivities($request, $filters);
-            $counts = $report->perActivity($base, $activities->pluck('id')->all());
+            $matrixActivities = $this->scopedActivities($request, $filters);
+            $counts = $report->perActivity($base, $matrixActivities->pluck('id')->all());
             $statuses = AttendanceStatus::orderBy('id')->get();
 
             return response()->view($print ? 'reports.print' : 'reports.kegiatan',
-                $context + compact('totals', 'count', 'activities', 'counts', 'statuses') + ['mode' => 'kegiatan']);
+                $context + compact('totals', 'count', 'matrixActivities', 'counts', 'statuses') + ['mode' => 'kegiatan']);
         });
     }
 
@@ -114,11 +133,8 @@ class ReportController extends Controller
             $totals = $report->totals($base);
             $count = $this->count($totals);
 
-            $query = Student::search($q)->where(function ($group) use ($filters): void {
-                $group->where('is_active', true)->orWhereIn('id', DB::table('attendance_records as records')
-                    ->join('attendance_sessions as sessions', 'sessions.id', '=', 'records.attendance_session_id')
-                    ->whereBetween('sessions.attendance_date', [$filters['from'], $filters['to']])
-                    ->select('records.student_id'));
+            $query = Student::search($q)->where(function ($group) use ($base): void {
+                $group->where('is_active', true)->orWhereIn('id', (clone $base)->select('records.student_id'));
             })->orderBy('name')->orderBy('id');
 
             $students = $print ? $query->get() : $query->paginate(25)->appends($filters + ['q' => $q]);
@@ -134,6 +150,16 @@ class ReportController extends Controller
     private function studentDetail(Request $request, AttendanceReport $report, int $studentId, bool $print): Response
     {
         $student = Student::findOrFail($studentId);
+        $scope = ActivityCategory::forRole($request->user()->role);
+        if ($scope && ! $student->is_active) {
+            $inScope = DB::table('attendance_records as records')
+                ->join('attendance_sessions as sessions', 'sessions.id', '=', 'records.attendance_session_id')
+                ->join('activities', 'activities.id', '=', 'sessions.activity_id')
+                ->where('records.student_id', $student->id)
+                ->where('activities.category', $scope->value)
+                ->exists();
+            abort_unless($inScope, 404);
+        }
         $context = $this->filters($request);
         $context['filters']['student_id'] = $student->id;
         $context['student'] = $student;
@@ -160,6 +186,7 @@ class ReportController extends Controller
 
         return Activity::query()
             ->when($scope, fn ($query, ActivityCategory $category) => $query->where('category', $category->value))
+            ->when($filters['category'] ?? null, fn ($query, string $category) => $query->where('category', $category))
             ->when($filters['group'] ?? null, fn ($query, string $group) => $query->where('group', $group))
             ->when($filters['activity_id'] ?? null, fn ($query, int|string $id) => $query->where('id', $id))
             ->get()
@@ -183,13 +210,13 @@ class ReportController extends Controller
                 $activity = Activity::find($input['activity_id']);
                 abort_if($activity && $scope && $activity->category !== $scope, 403);
                 if (! $activity || ($chosenCategory && $activity->category !== $chosenCategory) || ($chosenGroup && $activity->group !== $chosenGroup)) {
-                    $errors->add('activity_id', 'Pilih kegiatan yang sesuai dengan filter.');
+                    $errors->add('activity_id', 'Kegiatan yang dipilih tidak sesuai dengan filter bagian atau jenis kegiatan.');
                 }
             }
             if ($input['student_id'] ?? null) {
                 $student = Student::find($input['student_id']);
                 if (! $student) {
-                    $errors->add('student_id', 'Santri tidak ditemukan.');
+                    $errors->add('student_id', 'Santri yang dipilih tidak ditemukan.');
                 }
             }
         }

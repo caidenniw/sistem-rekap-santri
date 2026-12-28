@@ -14,10 +14,19 @@
             <aside class="side no-print">
                 <a class="brand" href="{{ route('dashboard') }}"><span class="seal" aria-hidden="true">R</span><span>Rekap Kegiatan<br>Santri</span></a>
                 <div class="desktop-menu">@include('layouts.menu')</div>
-                <details class="mobile-menu"><summary>Menu</summary>@include('layouts.menu')</details>
+                <details class="mobile-menu">
+                    <summary>Menu</summary>
+                    <div class="mobile-panel">
+                        <p class="mobile-user">Masuk sebagai <strong>{{ auth()->user()->name }}</strong></p>
+                        @include('layouts.menu')
+                    </div>
+                </details>
             </aside>
             <div class="app-area">
-                <header class="app-header no-print"><span>Pondok Pesantren Syech Ahmad Chatib Al Minangkabawi</span><span class="who"><strong>{{ auth()->user()->name }}</strong>@if(auth()->user()->name !== auth()->user()->role->label()) · {{ auth()->user()->role->label() }}@endif</span></header>
+                <header class="app-header no-print">
+                    <span>Pondok Pesantren Syech Ahmad Chatib Al Minangkabawi</span>
+                    <span class="who"><strong>{{ auth()->user()->name }}</strong>@if(mb_strtolower(trim(auth()->user()->name)) !== mb_strtolower(auth()->user()->role->label())) · {{ auth()->user()->role->label() }}@endif</span>
+                </header>
     @endauth
     <main id="utama" class="@auth content @else public-content @endauth" tabindex="-1">
         @auth

@@ -1,7 +1,7 @@
 <div class="table-wrap" tabindex="0" role="region" aria-labelledby="matrix-caption">
-    <table><caption id="matrix-caption">Matriks kehadiran per kegiatan</caption>
-        <thead><tr><th scope="col">Kegiatan</th><th scope="col">Jenis</th><th scope="col">Petugas</th>@foreach($statuses as $status)<th scope="col">{{ $status->label }}</th>@endforeach<th scope="col">Total</th></tr></thead>
-        <tbody>@foreach($activities as $activity)
+    <table><caption id="matrix-caption">Jumlah kehadiran per kegiatan dan status</caption>
+        <thead><tr><th scope="col">Kegiatan</th><th scope="col">Jenis kegiatan</th><th scope="col">Bagian</th>@foreach($statuses as $status)<th scope="col">{{ $status->label }}</th>@endforeach<th scope="col">Total</th></tr></thead>
+        <tbody>@foreach($matrixActivities as $activity)
             @php($items = $counts->get($activity->id, collect()))
             <tr>
                 <th scope="row">{{ $activity->name }}</th>

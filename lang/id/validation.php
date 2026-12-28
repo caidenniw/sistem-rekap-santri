@@ -5,7 +5,7 @@ return [
     'after_or_equal' => ':attribute tidak boleh sebelum :date.',
     'before_or_equal' => ':attribute tidak boleh setelah :date.',
     'boolean' => ':attribute harus bernilai ya atau tidak.',
-    'confirmed' => 'Konfirmasi :attribute tidak sama.',
+    'confirmed' => ':attribute dan konfirmasinya tidak sama.',
     'current_password' => 'Kata sandi saat ini tidak sesuai.',
     'date_format' => ':attribute harus berupa tanggal yang sah.',
     'distinct' => 'Nilai :attribute tidak boleh berulang.',
@@ -35,6 +35,8 @@ return [
         'password_confirmation' => 'Konfirmasi kata sandi', 'current_password' => 'Kata sandi saat ini',
         'student_number' => 'Kode santri', 'category' => 'Bagian', 'role' => 'Peran', 'is_active' => 'Keaktifan', 'group' => 'Jenis kegiatan', 'code' => 'Kode status',
         'label' => 'Nama status', 'student_id' => 'Santri',
-        'activity_id' => 'Kegiatan', 'from' => 'Dari tanggal', 'to' => 'Sampai tanggal',
+        'activity_id' => 'Kegiatan', 'from' => 'Tanggal mulai', 'to' => 'Tanggal akhir',
+        'statuses' => 'Daftar status presensi', 'statuses.*' => 'Status presensi',
+        'reasons' => 'Daftar alasan', 'reasons.*' => 'Alasan perubahan', 'revision' => 'Revisi presensi',
     ],
 ];

@@ -6,7 +6,7 @@
     <div class="filters">
         @include('reports.period', ['groupOptions' => $categories])
         <x-field name="group" label="Jenis kegiatan" type="select">
-            <option value="">Semua jenis</option>
+            <option value="">Semua jenis kegiatan</option>
             @foreach($groups as $group)
                 <option value="{{ $group->value }}" @selected(($filters['group'] ?? null) === $group->value)>{{ $group->label() }}</option>
             @endforeach
@@ -14,7 +14,7 @@
         <x-field name="activity_id" label="Kegiatan" type="select">
             <option value="">Semua kegiatan</option>
             @foreach($activities as $option)
-                <option value="{{ $option->id }}" data-report-category="{{ $option->category->value }}" @selected((string) ($filters['activity_id'] ?? '') === (string) $option->id)>{{ $option->name }} · {{ $option->group->label() }}</option>
+                <option value="{{ $option->id }}" data-report-category="{{ $option->category->value }}" @selected((string) ($filters['activity_id'] ?? '') === (string) $option->id)>{{ $option->name }} — {{ $option->group->label() }}</option>
             @endforeach
         </x-field>
         @if($showSearch ?? false)
@@ -22,11 +22,11 @@
         @endif
     </div>
     <div class="actions">
-        <button class="button primary" type="submit">Terapkan filter</button>
-        @if(isset($student) && $student && !($keepStudent ?? false))
-            <a class="button secondary" href="{{ route('rekap.students', \Illuminate\Support\Arr::except($filters, 'student_id')) }}">Pilih santri</a>
+        <button class="button primary" type="submit">Tampilkan</button>
+        @if($showPick ?? false)
+            <a class="button secondary" href="{{ route('rekap.pick', \Illuminate\Support\Arr::except($filters, 'student_id')) }}">{{ isset($student) && $student ? 'Ganti santri' : 'Pilih santri' }}</a>
         @endif
-        <a class="button secondary" href="{{ $action }}">Reset</a>
+        <a class="button secondary" href="{{ $action }}">Reset filter</a>
     </div>
     @if(($keepStudent ?? false) && isset($student) && $student)
         <p class="picked">Santri: <strong>{{ $student->name }}</strong> ({{ $student->student_number }}) · <a href="{{ route('rekap.index', \Illuminate\Support\Arr::except($filters, 'student_id')) }}">Lepas filter santri</a></p>

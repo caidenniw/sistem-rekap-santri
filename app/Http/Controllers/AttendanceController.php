@@ -83,18 +83,48 @@ class AttendanceController extends Controller
             ]);
             foreach (array_keys($data['statuses']) as $id) {
                 if (! is_int($id) || $id < 1) {
-                    throw ValidationException::withMessages(['statuses' => 'Kode peserta tidak sah.']);
+                    throw ValidationException::withMessages(['statuses' => 'Data santri tidak valid.']);
                 }
             }
             $reasons = $data['reasons'] ?? [];
             if (array_diff_key($reasons, $data['statuses'])) {
-                throw ValidationException::withMessages(['reasons' => 'Alasan tidak mempunyai pasangan status.']);
+                throw ValidationException::withMessages(['reasons' => 'Alasan perubahan tidak sesuai dengan data santri.']);
             }
             $changed = $writer->save($request->user(), $activity, $date, (int) $data['revision'], $data['statuses'], $reasons);
         } catch (ValidationException $invalid) {
             throw $invalid->redirectTo($returnTo);
         } catch (AttendanceConflict $conflict) {
-            return response()->view('attendance.conflict', ['message' => $conflict->getMessage(), 'params' => $params], 409);
+            $latest = AttendanceSession::where('activity_id', $activity->id)->where('attendance_date', $date)->first();
+            $statusLabels = AttendanceStatus::pluck('label', 'id');
+            $latestRecords = $latest?->records()->get()->keyBy('student_id') ?? collect();
+            $studentNames = Student::whereIntegerInRaw('id', array_map('intval', array_keys($data['statuses'])))->pluck('name', 'id');
+            $attempted = [];
+            foreach ($data['statuses'] as $studentId => $statusId) {
+                $savedId = $latestRecords->get($studentId)?->attendance_status_id;
+                if ($statusId === null || (int) $statusId === (int) $savedId) {
+                    continue;
+                }
+                $attempted[] = [
+                    'student_id' => (int) $studentId,
+                    'name' => $studentNames[$studentId] ?? 'Santri #'.$studentId,
+                    'from' => $savedId ? ($statusLabels[$savedId] ?? 'Status #'.$savedId) : 'Belum diisi',
+                    'to' => $statusLabels[$statusId] ?? 'Status #'.$statusId,
+                    'reason' => is_string($reasons[$studentId] ?? null) ? $reasons[$studentId] : null,
+                    'needs_reason' => $savedId !== null,
+                ];
+            }
+
+            // Blank rows stay untouched on retry; only rows the officer actually chose are resubmitted.
+            $chosen = array_filter($data['statuses'], fn ($statusId) => $statusId !== null && $statusId !== '');
+
+            return response()->view('attendance.conflict', [
+                'message' => $conflict->getMessage(),
+                'params' => $params,
+                'attempted' => $attempted,
+                'latestRevision' => (int) ($latest?->revision ?? 0),
+                'payload' => ['statuses' => $chosen, 'reasons' => array_intersect_key($reasons, $chosen)],
+                'saveUrl' => route('presensi.save', $params),
+            ], 409);
         }
 
         return redirect()->to($returnTo)->with('status', $changed ? 'Presensi tersimpan.' : 'Tidak ada perubahan.');
@@ -127,7 +157,7 @@ class AttendanceController extends Controller
     private function context(Request $request, string $id, string $date): array
     {
         $valid = validator(['date' => $date], ['date' => $this->dateRules(today()->toDateString())]);
-        abort_if($valid->fails(), 422, 'Gunakan tanggal yang sah dan tidak setelah hari ini.');
+        abort_if($valid->fails(), 422, 'Gunakan tanggal yang sah dan tidak melewati hari ini.');
         $activity = $this->activities($request)->findOrFail($id);
         $session = AttendanceSession::where('activity_id', $activity->id)->where('attendance_date', $date)->first();
         abort_if(! $activity->is_active && ! $session, 404);

@@ -48,13 +48,13 @@ class ReportsTest extends TestCase
 
         $page = $this->actor('admin')->get('/rekap?'.self::DAY)->assertOk()
             ->assertSeeInOrder(['PBM', 'Tahfiz', 'Salat Subuh']);
-        $page->assertSee('4 catatan')->assertSee('Hadir (HADIR): 1')->assertSee('Izin (IZIN): 1')
-            ->assertSee('Sakit (SAKIT): 1')->assertSee('Alpa (ALPA): 1');
+        $page->assertSee('4 data kehadiran')->assertSee('Hadir: 1')->assertSee('Izin: 1')
+            ->assertSee('Sakit: 1')->assertSee('Alpa: 1');
 
         $this->get('/rekap?'.self::DAY."&student_id=$a")->assertOk()
-            ->assertSee('Ahmad Fadhil Ramadhan')->assertSee('3 catatan')->assertDontSee('Muhammad Rizky Pratama');
-        $this->get('/rekap?from=2025-01-12&to=2025-01-12')->assertSee('Tidak ada presensi tercatat pada periode ini.');
-        $this->get('/rekap?from=2025-01-10')->assertUnprocessable()->assertDontSee('Hadir (HADIR): 1');
+            ->assertSee('Ahmad Fadhil Ramadhan')->assertSee('3 data kehadiran')->assertDontSee('Muhammad Rizky Pratama');
+        $this->get('/rekap?from=2025-01-12&to=2025-01-12')->assertSee('Belum ada presensi yang tercatat pada periode ini.');
+        $this->get('/rekap?from=2025-01-10')->assertUnprocessable()->assertDontSee('Hadir: 1');
         $this->get('/rekap?from=2025-01-12&to=2025-01-10')->assertUnprocessable();
 
         $this->actor('akademik')->get('/rekap?'.self::DAY)->assertOk()->assertSee('PBM')->assertDontSee('Tahfiz')->assertDontSee('Salat Subuh');
@@ -72,16 +72,16 @@ class ReportsTest extends TestCase
         $this->record('Tahfiz', '2025-01-10', [$a => 'SAKIT', $b => 'ALPA']);
 
         $this->actor('wakur')->get('/rekap/kegiatan?'.self::DAY)->assertOk()
-            ->assertSee('Matriks kehadiran per kegiatan')->assertSee('PBM')->assertSee('Tahfiz')
+            ->assertSee('Jumlah kehadiran per kegiatan dan status')->assertSee('PBM')->assertSee('Tahfiz')
             ->assertSee('Salat Subuh')->assertSee('Salat Zuhur')->assertSee('Hadir')->assertSee('Total');
 
         $this->get('/rekap/santri?'.self::DAY)->assertOk()
-            ->assertSee('Matriks kehadiran per santri')->assertSee('Ahmad Fadhil Ramadhan')->assertSee('Muhammad Rizky Pratama')
+            ->assertSee('Jumlah kehadiran per santri')->assertSee('Ahmad Fadhil Ramadhan')->assertSee('Muhammad Rizky Pratama')
             ->assertSeeInOrder(['Ahmad Fadhil Ramadhan', '001', '1', '1', '1', '0', '3'])
             ->assertSeeInOrder(['Muhammad Rizky Pratama', '002', '0', '0', '0', '1', '1']);
 
         $this->get("/rekap/santri/$a?".self::DAY)->assertOk()
-            ->assertSee('Rekap Ahmad Fadhil Ramadhan')->assertSee('3 catatan')
+            ->assertSee('Rekap Ahmad Fadhil Ramadhan')->assertSee('3 data kehadiran')
             ->assertSee('PBM')->assertSee('Salat Subuh')->assertSee('Tahfiz');
 
         $this->actor('akademik')->get('/rekap/kegiatan?'.self::DAY)->assertOk()
@@ -99,16 +99,16 @@ class ReportsTest extends TestCase
             DB::table('attendance_records')->insert(['attendance_session_id' => $session, 'student_id' => $student, 'attendance_status_id' => $status, 'recorded_by' => $actor, 'updated_by' => $actor]);
         }
         $query = "?from=2024-12-01&to=2024-12-26&student_id=$student";
-        $first = $this->actor('admin')->get('/rekap'.$query)->assertOk()->assertSee('26 catatan')->assertSee('26/12/2024')->assertDontSee('<th scope="row">01/12/2024</th>', false);
-        $second = $this->get('/rekap'.$query.'&page=2')->assertOk()->assertSee('26 catatan')->assertSee('<th scope="row">01/12/2024</th>', false)->assertDontSee('<th scope="row">02/12/2024</th>', false);
+        $first = $this->actor('admin')->get('/rekap'.$query)->assertOk()->assertSee('26 data kehadiran')->assertSee('26/12/2024')->assertDontSee('<th scope="row">01/12/2024</th>', false);
+        $second = $this->get('/rekap'.$query.'&page=2')->assertOk()->assertSee('26 data kehadiran')->assertSee('<th scope="row">01/12/2024</th>', false)->assertDontSee('<th scope="row">02/12/2024</th>', false);
         $this->assertSame(25, substr_count($first->getContent(), '<th scope="row">'));
         $this->assertSame(1, substr_count($second->getContent(), '<th scope="row">'));
 
-        $print = $this->get('/rekap/cetak'.$query.'&mode=periode')->assertOk()->assertSee('Pondok Pesantren Syech Ahmad Chatib Al Minangkabawi')->assertSee('26 catatan');
+        $print = $this->get('/rekap/cetak'.$query.'&mode=periode')->assertOk()->assertSee('Pondok Pesantren Syech Ahmad Chatib Al Minangkabawi')->assertSee('26 data kehadiran');
         $this->assertSame(26, substr_count($print->getContent(), '<th scope="row">'));
-        $this->get('/rekap/cetak?from=2024-12-01&to=2024-12-26&mode=kegiatan')->assertOk()->assertSee('Matriks kehadiran per kegiatan');
-        $this->get('/rekap/cetak?from=2024-12-01&to=2024-12-26&mode=santri')->assertOk()->assertSee('Matriks kehadiran per santri');
-        $this->get('/rekap/cetak'.$query.'&mode=santri-detail')->assertOk()->assertSee('26 catatan');
+        $this->get('/rekap/cetak?from=2024-12-01&to=2024-12-26&mode=kegiatan')->assertOk()->assertSee('Jumlah kehadiran per kegiatan dan status');
+        $this->get('/rekap/cetak?from=2024-12-01&to=2024-12-26&mode=santri')->assertOk()->assertSee('Jumlah kehadiran per santri');
+        $this->get('/rekap/cetak'.$query.'&mode=santri-detail')->assertOk()->assertSee('26 data kehadiran');
     }
 
     public function test_report_dates_outside_supported_range_are_rejected(): void

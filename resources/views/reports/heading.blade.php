@@ -1,6 +1,7 @@
+@php($printHeading = $printHeading ?? false)
 <div class="report-heading">
-    <h2>{{ $reportTitle ?? ($student ? 'Rekap per santri' : 'Rekap per kegiatan') }}</h2>
+    @if($printHeading)<h2>{{ $reportTitle ?? 'Rekap Kehadiran' }}</h2>@endif
     <p>Periode {{ \Illuminate\Support\Carbon::parse($filters['from'])->format('d/m/Y') }} – {{ \Illuminate\Support\Carbon::parse($filters['to'])->format('d/m/Y') }}</p>
-    <p>Petugas: {{ isset($filters['category']) ? \App\Enums\ActivityCategory::from($filters['category'])->label() : (count($categories) === 1 ? $categories[0]->label() : 'Semua petugas') }} · Jenis: {{ isset($filters['group']) ? \App\Enums\ActivityGroup::from($filters['group'])->label() : 'Semua jenis' }} · Kegiatan: {{ $activity?->name ?? 'Semua kegiatan' }}</p>
+    <p>Bagian: {{ isset($filters['category']) && is_string($filters['category']) && ($headingCategory = \App\Enums\ActivityCategory::tryFrom($filters['category'])) ? $headingCategory->label() : (count($categories) === 1 ? $categories[0]->label() : 'Semua bagian') }} · Jenis kegiatan: {{ isset($filters['group']) && is_string($filters['group']) && ($headingGroup = \App\Enums\ActivityGroup::tryFrom($filters['group'])) ? $headingGroup->label() : 'Semua jenis kegiatan' }} · Kegiatan: {{ $activity?->name ?? 'Semua kegiatan' }}</p>
     @if($student)<p>Santri: <strong>{{ $student->name }}</strong> ({{ $student->student_number }})</p>@endif
 </div>

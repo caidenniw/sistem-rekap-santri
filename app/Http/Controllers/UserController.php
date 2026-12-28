@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ActivityCategory;
 use App\Enums\UserRole;
 use App\Http\Requests\MasterRequest;
+use App\Models\Activity;
 use App\Models\User;
 use App\Rules\PasswordBytes;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
@@ -30,10 +33,34 @@ class UserController extends MasterController
     {
         return [
             'name' => ['required', 'string', 'max:120'],
-            'email' => ['bail', 'required', 'string', 'email', 'max:254', $this->unique('users', 'email', $record)],
+            'email' => ['bail', 'required', 'string', 'email', 'max:254', function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+                $message = $this->duplicateMessage(
+                    User::class, 'email', $value, $record, [],
+                    'Email sudah dipakai akun lain.',
+                    'Email ini dipakai akun nonaktif. Buka filter "Nonaktif" di Data Pengguna lalu aktifkan kembali akun itu, atau gunakan email lain.',
+                );
+                if ($message) {
+                    $fail($message);
+                }
+            }],
             'role' => ['required', Rule::enum(UserRole::class)->except(UserRole::Admin)],
             'password' => $record ? ['missing'] : PasswordBytes::rules(),
         ];
+    }
+
+    protected function formOptions(?Model $record): array
+    {
+        $covered = Activity::where('is_active', true)->get(['category'])
+            ->map(fn (Activity $activity) => $activity->category->value)->unique()->all();
+        $missing = [];
+        foreach (UserRole::cases() as $role) {
+            $category = ActivityCategory::forRole($role);
+            if ($category && ! in_array($category->value, $covered, true)) {
+                $missing[] = $role->value;
+            }
+        }
+
+        return ['rolesWithoutActivity' => $missing];
     }
 
     protected function persist(Model $record, array $data): void
@@ -50,19 +77,19 @@ class UserController extends MasterController
     protected function savedMessage(Model $entry, bool $created): string
     {
         if ($created) {
-            return "Akun {$entry->name} dibuat sebagai {$entry->role->label()}. Berikan email dan kata sandi sementara secara pribadi; ia wajib menggantinya saat pertama masuk.";
+            return "Akun \"{$entry->name}\" dibuat sebagai {$entry->role->label()}. Berikan email dan kata sandi sementara secara pribadi; pengguna wajib membuat kata sandi baru saat pertama masuk.";
         }
 
         return $entry->wasChanged('role')
-            ? "Akun {$entry->name} sekarang berperan sebagai {$entry->role->label()}. Ia perlu masuk ulang."
-            : "Data akun {$entry->name} diperbarui.";
+            ? "Akun \"{$entry->name}\" kini berperan sebagai {$entry->role->label()}. Pengguna perlu masuk ulang."
+            : "Data akun \"{$entry->name}\" diperbarui.";
     }
 
     protected function activeMessage(Model $entry): string
     {
         return $entry->is_active
-            ? "Akun {$entry->name} diaktifkan kembali dan bisa masuk lagi."
-            : "Akun {$entry->name} dinonaktifkan. Ia tidak bisa masuk sampai diaktifkan kembali.";
+            ? "Akun \"{$entry->name}\" diaktifkan kembali dan dapat masuk lagi."
+            : "Akun \"{$entry->name}\" dinonaktifkan dan langsung keluar dari semua perangkat. Akun dapat diaktifkan kembali kapan saja.";
     }
 
     protected function setActive(Model $entry, bool $active): void
@@ -81,6 +108,6 @@ class UserController extends MasterController
         $data = $request->validate(['password' => PasswordBytes::rules()]);
         $user->changePassword($data['password'], true);
 
-        return redirect()->route('pengguna.edit', $user)->with('status', 'Kata sandi sementara disimpan. Sesi lama sudah dicabut.');
+        return redirect()->route('pengguna.edit', $user)->with('status', 'Kata sandi sementara tersimpan. Pengguna akan diminta masuk ulang dan membuat kata sandi baru.');
     }
 }

@@ -36,7 +36,7 @@
             <a href="#sistem">Sistem Rekap</a>
             <a href="#pendaftaran">Pendaftaran</a>
         </nav>
-        <a class="btn btn--gold btn--small header-cta" href="{{ auth()->check() ? route('dashboard') : route('login') }}">{{ auth()->check() ? 'Dashboard' : 'Masuk Sistem' }}</a>
+        <a class="btn btn--gold btn--small header-cta" href="{{ auth()->check() ? route('dashboard') : route('login') }}">{{ auth()->check() ? 'Beranda' : 'Masuk Sistem' }}</a>
         <button class="nav-toggle" type="button" aria-controls="navigasi" aria-expanded="false">
             Menu <span aria-hidden="true"></span>
         </button>
@@ -408,7 +408,7 @@
                 <a href="#sistem">Sistem Rekap</a>
                 <a href="#pendaftaran">Pendaftaran</a>
                 <a href="#kontak">Kontak</a>
-                <a href="{{ auth()->check() ? route('dashboard') : route('login') }}">{{ auth()->check() ? 'Dashboard' : 'Masuk Sistem' }}</a>
+                <a href="{{ auth()->check() ? route('dashboard') : route('login') }}">{{ auth()->check() ? 'Beranda' : 'Masuk Sistem' }}</a>
             </nav>
         </div>
         <div class="footer-bottom">

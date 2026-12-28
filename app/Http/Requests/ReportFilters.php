@@ -26,6 +26,9 @@ class ReportFilters
             'group' => ['nullable', Rule::enum(ActivityGroup::class)],
             'activity_id' => ['nullable', 'integer', 'min:1'],
             'student_id' => ['nullable', 'integer', 'min:1'],
+        ], [
+            'to.after_or_equal' => 'Tanggal akhir tidak boleh lebih awal dari tanggal mulai.',
+            'to.before_or_equal' => 'Tanggal akhir tidak boleh setelah hari ini.',
         ]);
     }
 }

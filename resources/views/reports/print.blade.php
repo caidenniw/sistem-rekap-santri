@@ -9,10 +9,10 @@
         default => route('rekap.index', $filters),
     };
     $title = match ($mode) {
-        'kegiatan' => 'Rekap per kegiatan',
-        'santri' => 'Rekap per santri',
-        'santri-detail' => 'Rekap santri',
-        default => 'Rekap kehadiran',
+        'kegiatan' => 'Rekap per Kegiatan',
+        'santri' => 'Rekap per Santri',
+        'santri-detail' => 'Rekap Santri',
+        default => 'Rekap Kehadiran',
     };
 @endphp
 <div class="actions no-print print-actions">
@@ -25,12 +25,12 @@
     <p>Pondok Pesantren Syech Ahmad Chatib Al Minangkabawi</p>
     <p>Disiapkan pada {{ now()->format('d/m/Y H:i') }} WIB</p>
 </header>
-@include('reports.heading', ['reportTitle' => $title])
+@include('reports.heading', ['reportTitle' => $title, 'printHeading' => true])
 @include('reports.totals')
 @if($mode === 'kegiatan')
     @include('reports.matrix')
 @elseif($mode === 'santri')
-    @include('reports.student-table')
+    @include('reports.student-table', ['showActions' => false])
 @elseif($mode === 'santri-detail')
     @include('reports.detail')
 @elseif($student)

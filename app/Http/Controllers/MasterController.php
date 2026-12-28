@@ -103,6 +103,30 @@ abstract class MasterController extends Controller
         return $record ? $rule->ignoreModel($record) : $rule;
     }
 
+    /**
+     * Explain a duplicate value, pointing to the archive when the conflicting record is inactive.
+     *
+     * @param  class-string<Model>  $modelClass
+     * @param  array<string, mixed>  $where
+     */
+    protected function duplicateMessage(string $modelClass, string $field, mixed $value, ?Model $record, array $where, string $activeMessage, string $archivedMessage): ?string
+    {
+        $query = $modelClass::query()->where($field, $value);
+        foreach ($where as $column => $expected) {
+            $query->where($column, $expected);
+        }
+        if ($record?->exists) {
+            $query->whereKeyNot($record->getKey());
+        }
+        $duplicate = $query->first();
+
+        if (! $duplicate) {
+            return null;
+        }
+
+        return $duplicate->is_active ? $activeMessage : $archivedMessage;
+    }
+
     protected function persist(Model $record, array $data): void
     {
         try {
