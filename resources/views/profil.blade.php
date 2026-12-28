@@ -14,8 +14,8 @@
     <meta property="og:image" content="{{ asset('images/profil/kampus.jpg') }}">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" type="image/svg+xml" href="{{ asset('images/profil/emblem.svg') }}">
-    <link rel="stylesheet" href="{{ asset('profil.css') }}">
-    <script src="{{ asset('profil-init.js') }}"></script>
+    <link rel="stylesheet" href="{{ asset('profil.css') }}?v={{ filemtime(public_path('profil.css')) }}">
+    <script src="{{ asset('profil-init.js') }}?v={{ filemtime(public_path('profil-init.js')) }}"></script>
 </head>
 <body>
 <a class="skip-link" href="#utama">Lewati ke isi</a>
@@ -431,7 +431,7 @@
     </figure>
 </dialog>
 
-<script src="{{ asset('profil.js') }}" defer></script>
+<script src="{{ asset('profil.js') }}?v={{ filemtime(public_path('profil.js')) }}" defer></script>
 <script type="application/ld+json">
 {!! json_encode([
     '@@context' => 'https://schema.org',

@@ -4,8 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Beranda') · Rekap Kegiatan Santri</title>
-    <link rel="stylesheet" href="{{ asset('app.css') }}">
-    <script src="{{ asset('app.js') }}" defer></script>
+    <link rel="stylesheet" href="{{ asset('app.css') }}?v={{ filemtime(public_path('app.css')) }}">
+    <script src="{{ asset('app.js') }}?v={{ filemtime(public_path('app.js')) }}" defer></script>
 </head>
 <body class="@yield('body-class')">
     <a class="skip" href="#utama">Lewati ke isi</a>
