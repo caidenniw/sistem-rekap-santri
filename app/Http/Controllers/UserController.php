@@ -6,6 +6,7 @@ use App\Enums\ActivityCategory;
 use App\Enums\UserRole;
 use App\Http\Requests\MasterRequest;
 use App\Models\Activity;
+use App\Models\SchoolClass;
 use App\Models\User;
 use App\Rules\PasswordBytes;
 use Closure;
@@ -15,6 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class UserController extends MasterController
 {
@@ -45,6 +47,8 @@ class UserController extends MasterController
             }],
             'role' => ['required', Rule::enum(UserRole::class)->except(UserRole::Admin)],
             'password' => $record ? ['missing'] : PasswordBytes::rules(),
+            'class_ids' => ['sometimes', 'array'],
+            'class_ids.*' => ['integer', 'min:1'],
         ];
     }
 
@@ -60,18 +64,54 @@ class UserController extends MasterController
             }
         }
 
-        return ['rolesWithoutActivity' => $missing];
+        $classes = SchoolClass::with('officer:id,name')->where('is_active', true)->orderBy('name')->get();
+
+        return ['rolesWithoutActivity' => $missing, 'classes' => $classes];
     }
 
     protected function persist(Model $record, array $data): void
     {
-        DB::transaction(function () use ($record, $data): void {
+        $classIds = array_map('intval', $data['class_ids'] ?? []);
+        unset($data['class_ids']);
+        DB::transaction(function () use ($record, $data, $classIds): void {
             parent::persist($record, $data);
+            $this->syncClasses($record, $classIds);
             // A new role changes the menus and gates; force a fresh login.
             if (! $record->wasRecentlyCreated && $record->wasChanged('role')) {
                 $record->revokeSessions();
             }
         });
+    }
+
+    /**
+     * Admin menugaskan kelas ke petugas akademik. Satu kelas hanya satu petugas:
+     * kelas yang sudah dipegang petugas lain tidak boleh diambil dari form ini,
+     * admin harus melepasnya dulu dari petugas sebelumnya.
+     */
+    private function syncClasses(Model $record, array $classIds): void
+    {
+        if ($record->role !== UserRole::Akademik) {
+            SchoolClass::where('officer_id', $record->id)->update(['officer_id' => null]);
+
+            return;
+        }
+        $classes = SchoolClass::whereIntegerInRaw('id', $classIds)->lockForUpdate()->get()->keyBy('id');
+        foreach ($classIds as $classId) {
+            $class = $classes->get($classId);
+            if (! $class || ! $class->is_active) {
+                throw ValidationException::withMessages(['class_ids' => 'Ada kelas yang tidak ditemukan atau sudah diarsipkan. Muat ulang halaman.']);
+            }
+            if ($class->officer_id !== null && (int) $class->officer_id !== (int) $record->id) {
+                $holder = User::whereKey($class->officer_id)->value('name');
+                throw ValidationException::withMessages(['class_ids' => "Kelas {$class->name} sudah ditugaskan ke {$holder}. Lepas dulu dari petugas itu sebelum memindahkannya."]);
+            }
+        }
+        SchoolClass::where('officer_id', $record->id)
+            ->when($classIds !== [], fn ($q) => $q->whereNotIn('id', $classIds))
+            ->update(['officer_id' => null]);
+        if ($classIds !== []) {
+            SchoolClass::whereIntegerInRaw('id', $classIds)->update(['officer_id' => $record->id]);
+        }
     }
 
     protected function savedMessage(Model $entry, bool $created): string

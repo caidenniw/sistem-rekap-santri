@@ -42,7 +42,7 @@ class ActivityController extends MasterController
         return [
             'name' => $name,
             'category' => $locked ? ['missing'] : ['required', Rule::enum(ActivityCategory::class)],
-            'group' => $locked ? ['missing'] : ['required', Rule::enum(ActivityGroup::class)],
+            'group' => $locked ? ['missing'] : ['required', Rule::enum(ActivityGroup::class)->except(ActivityGroup::Pbm)],
         ];
     }
 

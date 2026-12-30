@@ -89,12 +89,28 @@ if (roster) {
     });
     update();
 
+    const copyPrevious = roster.querySelector('[data-copy-previous]');
+    if (copyPrevious) {
+        copyPrevious.hidden = false;
+        copyPrevious.addEventListener('click', () => {
+            let map = {};
+            try { map = JSON.parse(copyPrevious.dataset.copyPrevious); } catch { map = {}; }
+            for (const row of roster.querySelectorAll('[data-attendance-row][data-student-id]')) {
+                const statusId = map[row.dataset.studentId];
+                if (!statusId) continue;
+                const radio = row.querySelector(`input[type="radio"][value="${statusId}"]`);
+                if (radio) radio.checked = true;
+            }
+            update();
+        });
+    }
+
     const bulk = roster.querySelector('[data-fill-attendance]');
     if (bulk) {
         bulk.hidden = false;
         bulk.addEventListener('click', () => {
             for (const group of roster.querySelectorAll('[data-attendance-row]:not([data-no-bulk]) [data-attendance-status]')) {
-                if (valueOf(group)) continue;
+                if (valueOf(group) && !bulk.dataset.fillAll) continue;
                 const hadir = group.querySelector(`input[type="radio"][value="${bulk.dataset.fillAttendance}"]`);
                 if (hadir) hadir.checked = true;
             }

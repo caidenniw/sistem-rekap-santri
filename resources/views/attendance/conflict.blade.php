@@ -44,11 +44,11 @@
                 @endforeach
                 <button class="button primary" type="submit">Simpan isian saya</button>
             </form>
-            <a class="button secondary" href="{{ route('presensi.show', $params) }}">Muat ulang halaman</a>
+            <a class="button secondary" href="{{ $reloadUrl ?? route('presensi.show', $params) }}">Muat ulang halaman</a>
         </div>
     @else
         <p>Data terbaru sudah sama dengan pilihan Anda. Muat ulang halaman untuk melanjutkan.</p>
-        <a class="button primary" href="{{ route('presensi.show', $params) }}">Muat ulang halaman</a>
+        <a class="button primary" href="{{ $reloadUrl ?? route('presensi.show', $params) }}">Muat ulang halaman</a>
     @endif
 </section>
 @endsection

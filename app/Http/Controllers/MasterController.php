@@ -19,6 +19,8 @@ abstract class MasterController extends Controller
     protected string $title;
     protected array $columns;
     protected array $uniqueKeys = [];
+    /** Kolom yang boleh dicari; kosong = semua kolom tampilan. */
+    protected array $searchColumns = [];
 
     abstract public function rulesFor(MasterRequest $request, ?Model $record): array;
 
@@ -48,7 +50,7 @@ abstract class MasterController extends Controller
         }
         if ($search !== '') {
             $query->where(function (Builder $group) use ($search): void {
-                foreach (array_keys($this->columns) as $column) {
+                foreach (($this->searchColumns ?: array_keys($this->columns)) as $column) {
                     $group->orWhere($column, 'like', '%'.$search.'%');
                 }
             });

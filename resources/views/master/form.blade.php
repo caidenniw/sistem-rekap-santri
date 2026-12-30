@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', $title)
 @section('content')
-@php($noun = ['santri' => 'santri', 'kegiatan' => 'kegiatan', 'status' => 'status kehadiran', 'pengguna' => 'pengguna'][$resource])
+@php($noun = ['santri' => 'santri', 'kegiatan' => 'kegiatan', 'status' => 'status kehadiran', 'pengguna' => 'pengguna', 'kelas' => 'kelas', 'guru' => 'guru', 'mapel' => 'mata pelajaran'][$resource])
 @php($displayName = $record ? ($record->name ?? $record->label) : null)
 <header class="page-heading"><h1>{{ $record ? 'Ubah' : 'Tambah' }} {{ $noun }}</h1><p>@if($record){{ $displayName }} · @endif Bidang bertanda * wajib diisi.</p></header>
 <form method="post" action="{{ $record ? route($resource.'.update', $record) : route($resource.'.store') }}" class="panel form-panel">
@@ -11,7 +11,21 @@
         <x-field name="student_number" label="Kode santri / NIS" :value="$record?->student_number" maxlength="32" hint="Nomor unik tiap santri, misalnya NIS. Dipakai untuk mencari santri saat mengisi presensi." required />
     @endif
     @if($resource !== 'status')
-        <x-field name="name" :label="$resource === 'kegiatan' ? 'Nama kegiatan' : ($resource === 'pengguna' ? 'Nama lengkap' : 'Nama santri')" :value="$record?->name" :maxlength="$resource === 'kegiatan' ? '100' : '120'" :hint="$resource === 'kegiatan' ? 'Contoh: PBM, Tahfiz, Salat Subuh.' : null" required />
+        <x-field name="name" :label="['kegiatan' => 'Nama kegiatan', 'pengguna' => 'Nama lengkap', 'kelas' => 'Nama kelas', 'guru' => 'Nama guru', 'mapel' => 'Nama mata pelajaran'][$resource] ?? 'Nama santri'" :value="$record?->name" :maxlength="$resource === 'kegiatan' ? '100' : ($resource === 'kelas' ? '60' : '120')" :hint="$resource === 'kegiatan' ? 'Contoh: Tahfiz, Salat Subuh. PBM kini dicatat per kelas dan jam pelajaran.' : ($resource === 'kelas' ? 'Contoh: 7.1, 8.1, 9.2.' : null)" required />
+    @endif
+    @if($resource === 'santri')
+        <x-field name="class_id" label="Kelas" type="select" hint="Kelas menentukan jadwal pelajaran santri ini. Kosongkan bila belum ditentukan.">
+            <option value="">Belum ada kelas</option>
+            @foreach($classes ?? [] as $classOption)
+                <option value="{{ $classOption->id }}" @selected((string) old('class_id', $record?->class_id) === (string) $classOption->id)>{{ $classOption->name }}{{ $classOption->is_active ? '' : ' (arsip)' }}</option>
+            @endforeach
+        </x-field>
+    @endif
+    @if($resource === 'guru')
+        <x-field name="code" label="Kode/NIP (opsional)" :value="$record?->code" maxlength="32" />
+    @endif
+    @if($resource === 'mapel')
+        <x-field name="code" label="Kode mata pelajaran" :value="$record?->code" maxlength="32" hint="Contoh: MTK, BIND, FIQIH." required />
     @endif
     @if($resource === 'kegiatan')
         @if($locked ?? false)
@@ -24,6 +38,7 @@
             <x-field name="group" label="Jenis kegiatan" type="select" hint="Dipakai untuk mengelompokkan rekap." required>
                 <option value="">Pilih jenis kegiatan</option>
                 @foreach(App\Enums\ActivityGroup::cases() as $group)
+                    @continue($group === App\Enums\ActivityGroup::Pbm)
                     <option value="{{ $group->value }}" @selected(old('group', $record?->group->value) === $group->value)>{{ $group->label() }}</option>
                 @endforeach
             </x-field>
@@ -57,6 +72,21 @@
             @endforeach
             @error('role')<span class="field-error" id="role-help">{{ $message }}</span>@enderror
             @if($record)<p class="muted small-note">Jika peran diubah, pengguna ini akan langsung keluar dan perlu masuk ulang. Riwayat presensi yang pernah dicatat tetap tersimpan.</p>@endif
+        </fieldset>
+        <fieldset class="field role-choice" @error('class_ids') aria-invalid="true" aria-describedby="class_ids-help" @enderror>
+            <legend>Kelas yang ditugaskan (petugas akademik)</legend>
+            <p class="muted small-note">Hanya berlaku bila peran di atas Petugas akademik. Satu kelas hanya dipegang satu petugas; kelas yang sudah dipegang petugas lain harus dilepas dulu dari akun petugas itu.</p>
+            @php($selectedClasses = collect(old('class_ids', $record?->assignedClasses->pluck('id')->all() ?? []))->map(fn ($id) => (int) $id))
+            @forelse($classes ?? [] as $classOption)
+                @php($heldByOther = $classOption->officer_id && (int) $classOption->officer_id !== (int) ($record?->id ?? 0))
+                <label class="choice">
+                    <input type="checkbox" name="class_ids[]" value="{{ $classOption->id }}" @checked($selectedClasses->contains($classOption->id)) @disabled($heldByOther)>
+                    <span><strong>Kelas {{ $classOption->name }}</strong>@if($heldByOther)<small>Sudah ditugaskan ke {{ $classOption->officer?->name }}</small>@endif</span>
+                </label>
+            @empty
+                <p class="muted small-note">Belum ada kelas aktif. Buat dulu di <a href="{{ route('kelas.index') }}">Data Kelas</a>.</p>
+            @endforelse
+            @error('class_ids')<span class="field-error" id="class_ids-help">{{ $message }}</span>@enderror
         </fieldset>
         @if(!empty($rolesWithoutActivity))
             <p class="notice" role="note">Belum ada kegiatan aktif untuk {{ collect($rolesWithoutActivity)->map(fn ($role) => App\Enums\UserRole::from($role)->label())->join(', ') }}. Akun tetap dapat dibuat, tetapi menu Presensi baru akan terisi setelah kegiatan ditambahkan atau diaktifkan di <a href="{{ route('kegiatan.index') }}">Data Kegiatan</a>.</p>

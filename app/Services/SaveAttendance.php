@@ -19,7 +19,7 @@ class SaveAttendance
         return DB::transaction(function () use ($actor, $activity, $date, $revision, $statuses, $reasons): bool {
             // Lock the parent even when this activity/date does not have a session yet.
             $activity = Activity::whereKey($activity->id)->lockForUpdate()->firstOrFail();
-            abort_unless($activity->category === ActivityCategory::forRole($actor->role), 404);
+            abort_unless($activity->category === ActivityCategory::forRole($actor->role) && $activity->group->value !== 'pbm', 404);
             $key = ['activity_id' => $activity->id, 'attendance_date' => $date];
             $session = AttendanceSession::where($key)->first();
             abort_if(! $session && ! $activity->is_active, 404);

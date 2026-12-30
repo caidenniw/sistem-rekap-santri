@@ -53,7 +53,7 @@ class FlowPolishTest extends TestCase
     {
         $this->actor('akademik')->get('/dashboard')->assertOk()
             ->assertSee('href="'.route('presensi.index').'">Presensi</a>', false)
-            ->assertSee('Presensi PBM')
+            ->assertSee('Jadwal Hari Ini')->assertDontSee('Presensi PBM')
             ->assertSee('Rekap per Kegiatan')
             ->assertSee('Rekap per Santri');
     }
@@ -80,7 +80,7 @@ class FlowPolishTest extends TestCase
         User::where('role', 'pengasuhan')->update(['is_active' => false]);
 
         $this->get('/dashboard')->assertOk()
-            ->assertSee('4 dari 6 selesai.')
+            ->assertSee('7 dari 9 selesai.')
             ->assertSee('Kegiatan pengasuhan aktif sudah dibuat')
             ->assertSee('Akun petugas pengasuhan sudah aktif');
 
@@ -98,10 +98,10 @@ class FlowPolishTest extends TestCase
         $this->from('/santri/buat')->post('/santri', ['student_number' => 'A01', 'name' => 'Santri B'])
             ->assertSessionHasErrors(['student_number' => 'Kode santri sudah dipakai santri arsip. Buka filter "Arsip" di Data Santri lalu aktifkan kembali santri itu, atau gunakan kode lain.']);
 
-        $this->post('/kegiatan', ['name' => 'Kegiatan A', 'category' => 'akademik', 'group' => 'pbm'])->assertRedirect('/kegiatan');
+        $this->post('/kegiatan', ['name' => 'Kegiatan A', 'category' => 'akademik', 'group' => 'salat'])->assertRedirect('/kegiatan');
         $activity = DB::table('activities')->where('name', 'Kegiatan A')->value('id');
         $this->patch("/kegiatan/$activity/keaktifan", ['is_active' => '0'])->assertRedirect();
-        $this->from('/kegiatan/buat')->post('/kegiatan', ['name' => 'Kegiatan A', 'category' => 'akademik', 'group' => 'pbm'])
+        $this->from('/kegiatan/buat')->post('/kegiatan', ['name' => 'Kegiatan A', 'category' => 'akademik', 'group' => 'salat'])
             ->assertSessionHasErrors(['name' => 'Nama kegiatan sudah ada di arsip pada bagian yang sama. Buka filter "Arsip" di Data Kegiatan lalu aktifkan kembali kegiatan itu, atau gunakan nama lain.']);
 
         $this->post('/status-kehadiran', ['code' => 'DISPENSASI', 'label' => 'Dispensasi'])->assertRedirect('/status-kehadiran');
@@ -121,7 +121,7 @@ class FlowPolishTest extends TestCase
     public function test_activity_matrix_respects_category_filter(): void
     {
         $this->actor('wakur')->get('/rekap/kegiatan?'.self::DAY.'&category=akademik')->assertOk()
-            ->assertSee('<th scope="row">PBM</th>', false)
+            ->assertDontSee('<th scope="row">PBM</th>', false)
             ->assertSee('<th scope="row">Salat Zuhur</th>', false)
             ->assertDontSee('<th scope="row">Tahfiz</th>', false)
             ->assertDontSee('<th scope="row">Salat Subuh</th>', false);
@@ -133,7 +133,7 @@ class FlowPolishTest extends TestCase
         $b = $this->studentId('002');
         $hadir = $this->statusId('HADIR');
         $izin = $this->statusId('IZIN');
-        $this->actor('akademik')->put($this->activityUrl('PBM'), ['revision' => 0, 'statuses' => [$a => $hadir]])->assertRedirect();
+        $this->actor('akademik')->put($this->activityUrl('Salat Zuhur'), ['revision' => 0, 'statuses' => [$a => $hadir]])->assertRedirect();
         $this->actor('pengasuhan')->put($this->activityUrl('Salat Subuh'), ['revision' => 0, 'statuses' => [$b => $izin]])->assertRedirect();
         DB::table('students')->whereIn('id', [$a, $b])->update(['is_active' => false]);
 

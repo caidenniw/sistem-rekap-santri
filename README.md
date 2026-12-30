@@ -1,17 +1,27 @@
 # Rekap Kegiatan Santri
 
-Sistem web presensi dan rekapitulasi kehadiran santri untuk Pondok Pesantren Syech Ahmad Chatib Al Minangkabawi. Sistem mencatat kegiatan akademik (PBM, Salat Zuhur, Salat Asar) dan kegiatan pengasuhan (Tahfiz, Salat Subuh, Salat Magrib, Salat Isya). Setiap salat merupakan kegiatan terpisah agar dapat direkap per salat.
+Sistem web presensi dan rekapitulasi kehadiran santri untuk Pondok Pesantren Syech Ahmad Chatib Al Minangkabawi. Presensi pelajaran dicatat per kelas dan jam pelajaran sesuai jadwal mingguan (menggantikan PBM lama); Salat Zuhur dan Salat Asar masih dicatat sebagai kegiatan, begitu pula kegiatan pengasuhan (Tahfiz, Salat Subuh, Salat Magrib, Salat Isya). Setiap salat merupakan kegiatan terpisah agar dapat direkap per salat.
 
 ## Peran pengguna
 
 | Peran | Kewenangan |
 |---|---|
-| Admin | Mengelola data santri, kegiatan, status kehadiran, dan akun pengguna; melihat seluruh rekapitulasi. Admin tidak mencatat presensi. |
-| Petugas akademik | Mencatat presensi PBM, Salat Zuhur, dan Salat Asar; melihat rekap lingkup akademik. |
+| Admin | Mengelola data santri, kelas, guru, mata pelajaran, jam pelajaran, jadwal, kalender akademik, kegiatan, status kehadiran, dan akun pengguna termasuk penugasan kelas ke petugas akademik; melihat seluruh rekapitulasi. Admin tidak mencatat presensi. |
+| Petugas akademik | Mencatat presensi pelajaran per jam untuk kelas yang ditugaskan kepadanya (menu Jadwal Hari Ini), presensi Salat Zuhur dan Salat Asar; melihat rekap akademik dan rekap lingkup akademik. |
 | Petugas pengasuhan | Mencatat presensi Tahfiz, Salat Subuh, Salat Magrib, dan Salat Isya; melihat rekap lingkup pengasuhan. |
 | Staf / Wakur | Melihat seluruh rekapitulasi, memfilter periode/kegiatan/santri, mencetak, dan menyimpan PDF. Tidak mencatat presensi. |
 
 Status kehadiran bersifat global untuk semua kegiatan: **Hadir**, **Izin**, **Sakit**, dan **Alpa**. Baris yang dikosongkan tidak dihitung sebagai Alpa.
+
+## Presensi akademik per kelas dan jam pelajaran
+
+- Master data: **Kelas** (santri memiliki kelas), **Guru** (tanpa akun masuk), **Mata Pelajaran**, dan **Jam Pelajaran** per hari Senin-Sabtu. Jam pelajaran adalah satuan yang durasinya diatur admin (mis. 45 menit) dan boleh berbeda antarhari.
+- **Jadwal Pelajaran** mingguan per kelas; mata pelajaran beberapa jam diinput sekali sebagai rentang (mis. jam 1-2) dan tersimpan per jam.
+- **Kalender Akademik** per tanggal: Normal, Libur (tidak ada sesi), atau Jadwal khusus (memakai jadwal hari lain dan/atau menambah, mengubah, meniadakan sesi per kelas; sesi tambahan bisa kegiatan bebas seperti Class Meeting dan tetap diabsen per kelas; sesi yang ditiadakan tidak dihitung Alpa).
+- Admin menugaskan kelas ke petugas akademik lewat checklist di Data Pengguna. Satu kelas hanya dipegang satu petugas; satu petugas boleh memegang beberapa kelas dan hanya melihat/mengisi kelasnya.
+- Presensi diisi **per jam pelajaran** (santri bisa Hadir jam 1 dan Alpa jam 2), dengan tombol Semua Hadir dan Salin dari jam sebelumnya, alasan perubahan wajib, riwayat perubahan, dan perlindungan revision seperti presensi kegiatan.
+- **Rekap Akademik** menampilkan progres pengisian per kelas per hari, total, serta rekap per santri, per mata pelajaran/kegiatan, dan per guru. Admin dan Wakur melihat semua; petugas akademik hanya kelasnya.
+- Kegiatan PBM lama diarsipkan oleh migrasi dan tidak dapat diisi lagi; riwayat presensi PBM lama tetap tersimpan dan tampil di rekap kegiatan.
 
 ## Profil publik pesantren
 
@@ -46,7 +56,7 @@ Skrip menyalakan Laravel lalu membuat URL `https://*.trycloudflare.com` memakai 
 
 ### Pilih cara mengisi data awal
 
-- **Data fiktif:** sebelum memasukkan data lain, jalankan `php artisan db:seed --class=DemoSeeder`, lalu opsional `php artisan db:seed --class=DemoAttendanceSeeder` untuk mengisi contoh presensi dua hari. Seeder master membuat 13 santri fiktif, 7 kegiatan, 4 status global, dan empat akun: `admin@example.test`, `akademik@example.test`, `pengasuhan@example.test`, serta `wakur@example.test`. Semua memakai kata sandi `DemoSantri2026!`. Seeder hanya berjalan pada `local`/`testing` (atau saat `DEMO_SEED=true`) dan menolak basis data yang sudah berisi master.
+- **Data fiktif:** sebelum memasukkan data lain, jalankan `php artisan db:seed --class=DemoSeeder`, lalu opsional `php artisan db:seed --class=DemoAttendanceSeeder` untuk mengisi contoh presensi dua hari. Seeder master membuat 13 santri fiktif di kelas 7.1 dan 8.1, 6 kegiatan, 4 status global, guru/mata pelajaran/jam pelajaran/jadwal mingguan contoh, dan kedua kelas ditugaskan ke akun akademik demo, dan empat akun: `admin@example.test`, `akademik@example.test`, `pengasuhan@example.test`, serta `wakur@example.test`. Semua memakai kata sandi `DemoSantri2026!`. Seeder hanya berjalan pada `local`/`testing` (atau saat `DEMO_SEED=true`) dan menolak basis data yang sudah berisi master.
 - **Data operasional:** jangan jalankan seeder demo. Jalankan `php artisan app:create-admin alamat-email-admin`, lalu ganti kata sandi saat masuk. Admin mengisi data santri, kegiatan beserta jenis dan petugasnya, status resmi, dan akun petugas. Gunakan HTTPS, `APP_ENV=production`, `APP_DEBUG=false`, dan `SESSION_SECURE_COOKIE=true`. Simpan cadangan DB dan `APP_KEY` secara terpisah. Jangan menggunakan data nyata pada schema demo atau tes.
 
 ## Deploy ke Railway

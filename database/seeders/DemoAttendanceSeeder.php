@@ -33,7 +33,7 @@ class DemoAttendanceSeeder extends Seeder
             // Pola status agar setiap status muncul pada rekap tanpa data acak.
             $pattern = ['HADIR', 'HADIR', 'HADIR', 'HADIR', 'IZIN', 'HADIR', 'SAKIT', 'HADIR', 'HADIR', 'ALPA', 'HADIR', 'IZIN', 'HADIR'];
             $schedule = [
-                ['PBM', UserRole::Akademik],
+                ['Salat Asar', UserRole::Akademik],
                 ['Tahfiz', UserRole::Pengasuhan],
                 ['Salat Subuh', UserRole::Pengasuhan],
                 ['Salat Zuhur', UserRole::Akademik],

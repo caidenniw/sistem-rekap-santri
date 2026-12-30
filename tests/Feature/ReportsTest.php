@@ -42,12 +42,12 @@ class ReportsTest extends TestCase
     public function test_period_report_counts_persisted_rows_and_scopes_staff(): void
     {
         $a = $this->studentId();
-        $this->record('PBM', '2025-01-10', [$a => 'HADIR']);
+        $this->record('Salat Zuhur', '2025-01-10', [$a => 'HADIR']);
         $this->record('Salat Subuh', '2025-01-10', [$a => 'IZIN']);
         $this->record('Tahfiz', '2025-01-10', [$a => 'SAKIT', $this->studentId('002') => 'ALPA']);
 
         $page = $this->actor('admin')->get('/rekap?'.self::DAY)->assertOk()
-            ->assertSeeInOrder(['PBM', 'Tahfiz', 'Salat Subuh']);
+            ->assertSeeInOrder(['Tahfiz', 'Salat Subuh', 'Salat Zuhur']);
         $page->assertSee('4 data kehadiran')->assertSee('Hadir: 1')->assertSee('Izin: 1')
             ->assertSee('Sakit: 1')->assertSee('Alpa: 1');
 
@@ -57,7 +57,7 @@ class ReportsTest extends TestCase
         $this->get('/rekap?from=2025-01-10')->assertUnprocessable()->assertDontSee('Hadir: 1');
         $this->get('/rekap?from=2025-01-12&to=2025-01-10')->assertUnprocessable();
 
-        $this->actor('akademik')->get('/rekap?'.self::DAY)->assertOk()->assertSee('PBM')->assertDontSee('Tahfiz')->assertDontSee('Salat Subuh');
+        $this->actor('akademik')->get('/rekap?'.self::DAY)->assertOk()->assertSee('Salat Zuhur')->assertDontSee('Tahfiz')->assertDontSee('Salat Subuh');
         $this->get('/rekap?'.self::DAY.'&category=pengasuhan')->assertForbidden();
         $this->get('/rekap/cetak?'.self::DAY.'&category=pengasuhan')->assertForbidden();
         $this->actor('wakur')->get('/rekap/cetak?'.self::DAY)->assertOk()->assertSee('Pondok Pesantren Syech Ahmad Chatib Al Minangkabawi');
@@ -67,12 +67,12 @@ class ReportsTest extends TestCase
     {
         $a = $this->studentId();
         $b = $this->studentId('002');
-        $this->record('PBM', '2025-01-10', [$a => 'HADIR']);
+        $this->record('Salat Zuhur', '2025-01-10', [$a => 'HADIR']);
         $this->record('Salat Subuh', '2025-01-10', [$a => 'IZIN']);
         $this->record('Tahfiz', '2025-01-10', [$a => 'SAKIT', $b => 'ALPA']);
 
         $this->actor('wakur')->get('/rekap/kegiatan?'.self::DAY)->assertOk()
-            ->assertSee('Jumlah kehadiran per kegiatan dan status')->assertSee('PBM')->assertSee('Tahfiz')
+            ->assertSee('Jumlah kehadiran per kegiatan dan status')->assertDontSee('PBM')->assertSee('Tahfiz')
             ->assertSee('Salat Subuh')->assertSee('Salat Zuhur')->assertSee('Hadir')->assertSee('Total');
 
         $this->get('/rekap/santri?'.self::DAY)->assertOk()
@@ -82,16 +82,16 @@ class ReportsTest extends TestCase
 
         $this->get("/rekap/santri/$a?".self::DAY)->assertOk()
             ->assertSee('Rekap Ahmad Fadhil Ramadhan')->assertSee('3 data kehadiran')
-            ->assertSee('PBM')->assertSee('Salat Subuh')->assertSee('Tahfiz');
+            ->assertSee('Salat Zuhur')->assertSee('Salat Subuh')->assertSee('Tahfiz');
 
         $this->actor('akademik')->get('/rekap/kegiatan?'.self::DAY)->assertOk()
-            ->assertSee('PBM')->assertDontSee('Tahfiz')->assertDontSee('Salat Subuh');
+            ->assertSee('Salat Zuhur')->assertDontSee('Tahfiz')->assertDontSee('Salat Subuh');
     }
 
     public function test_print_keeps_all_filtered_records_and_supports_each_mode(): void
     {
         $student = $this->studentId();
-        $activity = DB::table('activities')->where('name', 'PBM')->value('id');
+        $activity = DB::table('activities')->where('name', 'Salat Zuhur')->value('id');
         $actor = User::where('email', 'akademik@example.test')->value('id');
         $status = DB::table('attendance_statuses')->where('code', 'HADIR')->value('id');
         for ($day = 1; $day <= 26; $day++) {

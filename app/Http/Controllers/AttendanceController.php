@@ -123,6 +123,7 @@ class AttendanceController extends Controller
                 'attempted' => $attempted,
                 'latestRevision' => (int) ($latest?->revision ?? 0),
                 'payload' => ['statuses' => $chosen, 'reasons' => array_intersect_key($reasons, $chosen)],
+                'reloadUrl' => $returnTo,
                 'saveUrl' => route('presensi.save', $params),
             ], 409);
         }
@@ -146,7 +147,8 @@ class AttendanceController extends Controller
 
     private function activities(Request $request): Builder
     {
-        return Activity::where('category', ActivityCategory::forRole($request->user()->role)?->value);
+        // PBM diganti presensi pelajaran berbasis kelas; kegiatan PBM lama tidak diisi lagi.
+        return Activity::where('category', ActivityCategory::forRole($request->user()->role)?->value)->where('group', '!=', 'pbm');
     }
 
     private function ordered(Builder $query)

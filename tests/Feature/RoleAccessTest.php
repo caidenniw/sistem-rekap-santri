@@ -47,7 +47,7 @@ class RoleAccessTest extends TestCase
             ->assertDontSee('Presensi PBM');
 
         $this->actor('akademik')->get('/dashboard')->assertOk()
-            ->assertSee('Presensi PBM')->assertSee('Presensi Salat Zuhur')->assertSee('Presensi Salat Asar')
+            ->assertSee('Jadwal Hari Ini')->assertDontSee('Presensi PBM')->assertSee('Presensi Salat Zuhur')->assertSee('Presensi Salat Asar')
             ->assertSee('Rekap Kehadiran')->assertSee('Lihat data kehadiran kegiatan akademik Anda.')
             ->assertDontSee('Presensi Tahfiz')->assertDontSee('Presensi Salat Subuh')
             ->assertDontSee('Data Santri');
@@ -79,7 +79,6 @@ class RoleAccessTest extends TestCase
 
     public function test_salat_duty_and_activity_scope_are_split_between_staff(): void
     {
-        $pbm = $this->activityId('PBM');
         $tahfiz = $this->activityId('Tahfiz');
         $subuh = $this->activityId('Salat Subuh');
         $zuhur = $this->activityId('Salat Zuhur');
@@ -88,7 +87,7 @@ class RoleAccessTest extends TestCase
         $isya = $this->activityId('Salat Isya');
         $payload = ['revision' => 0, 'statuses' => [$this->studentId() => $this->statusId('HADIR')]];
 
-        foreach ([$pbm, $zuhur, $asar] as $allowed) {
+        foreach ([$zuhur, $asar] as $allowed) {
             $this->actor('akademik')->get("/presensi/$allowed/2025-01-10")->assertOk();
         }
         foreach ([$tahfiz, $subuh, $magrib, $isya] as $forbidden) {
@@ -99,7 +98,7 @@ class RoleAccessTest extends TestCase
         foreach ([$tahfiz, $subuh, $magrib, $isya] as $allowed) {
             $this->actor('pengasuhan')->get("/presensi/$allowed/2025-01-10")->assertOk();
         }
-        foreach ([$pbm, $zuhur, $asar] as $forbidden) {
+        foreach ([$zuhur, $asar] as $forbidden) {
             $this->actor('pengasuhan')->get("/presensi/$forbidden/2025-01-10")->assertNotFound();
         }
         $this->actor('pengasuhan')->put("/presensi/$zuhur/2025-01-10", $payload)->assertNotFound();

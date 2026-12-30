@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -21,6 +22,11 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     protected $attributes = ['is_active' => true, 'must_change_password' => true];
+
+    public function assignedClasses(): HasMany
+    {
+        return $this->hasMany(SchoolClass::class, 'officer_id');
+    }
 
     public function changePassword(#[\SensitiveParameter] string $password, bool $temporary, #[\SensitiveParameter] ?string $current = null): void
     {

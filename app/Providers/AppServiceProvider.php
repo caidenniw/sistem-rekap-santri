@@ -28,6 +28,8 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::define('manage-master', fn (User $user) => $user->role === UserRole::Admin);
         Gate::define('record-attendance', fn (User $user) => in_array($user->role, [UserRole::Akademik, UserRole::Pengasuhan], true));
+        Gate::define('record-academic', fn (User $user) => $user->role === UserRole::Akademik);
+        Gate::define('view-academic-reports', fn (User $user) => in_array($user->role, [UserRole::Admin, UserRole::Akademik, UserRole::Wakur], true));
         Gate::define('view-reports', fn (User $user) => in_array($user->role, [UserRole::Admin, UserRole::Akademik, UserRole::Pengasuhan, UserRole::Wakur], true));
         Paginator::defaultView('components.pagination');
 
@@ -35,7 +37,7 @@ class AppServiceProvider extends ServiceProvider
             $user = auth()->user();
             $category = $user ? ActivityCategory::forRole($user->role) : null;
             $activities = $category
-                ? Activity::where('category', $category->value)->where('is_active', true)->get()
+                ? Activity::where('category', $category->value)->where('is_active', true)->where('group', '!=', 'pbm')->get()
                     ->sortBy(fn (Activity $activity) => [$activity->group->order(), $activity->id])->values()
                 : collect();
             $view->with('menuActivities', $activities);

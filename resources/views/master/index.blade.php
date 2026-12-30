@@ -6,17 +6,23 @@
     'kegiatan' => 'Kegiatan yang dicatat kehadirannya. Kolom "Dicatat oleh" menentukan petugas yang dapat mengisi presensi kegiatan tersebut.',
     'status' => 'Pilihan status yang dapat dipilih petugas saat mengisi presensi. Status HADIR dipakai untuk tombol "Isi Hadir" dan tidak dapat diarsipkan.',
     'pengguna' => 'Akun petugas yang dapat masuk ke sistem. Peran menentukan menu dan data yang dapat diakses.',
+    'kelas' => 'Kelas santri untuk presensi pelajaran. Petugas akademik ditugaskan ke kelas lewat Data Pengguna; satu kelas hanya dipegang satu petugas.',
+    'guru' => 'Guru yang mengajar mata pelajaran. Guru tidak punya akun masuk; namanya tampil di jadwal dan rekap.',
+    'mapel' => 'Mata pelajaran yang dijadwalkan per kelas dan jam pelajaran.',
 ][$resource])
-@php($noun = ['santri' => 'santri', 'kegiatan' => 'kegiatan', 'status' => 'status', 'pengguna' => 'pengguna'][$resource])
+@php($noun = ['santri' => 'santri', 'kegiatan' => 'kegiatan', 'status' => 'status', 'pengguna' => 'pengguna', 'kelas' => 'kelas', 'guru' => 'guru', 'mapel' => 'mata pelajaran'][$resource])
 @php($archiveText = [
     'santri' => 'Santri ini tidak akan muncul di daftar presensi baru. Riwayat dan rekap yang sudah ada tetap tersimpan, dan data dapat diaktifkan kembali kapan saja.',
     'kegiatan' => 'Kegiatan ini tidak muncul lagi di menu presensi petugas. Data presensi yang sudah tercatat tetap tersimpan, dan kegiatan dapat diaktifkan kembali kapan saja.',
     'status' => 'Status ini tidak dapat dipilih lagi saat mengisi presensi baru. Data lama yang memakai status ini tetap tersimpan, dan status dapat diaktifkan kembali kapan saja.',
     'pengguna' => 'Akun ini langsung keluar dari semua perangkat dan tidak dapat masuk sampai diaktifkan kembali.',
+    'kelas' => 'Kelas ini tidak muncul lagi di jadwal dan presensi baru. Riwayat presensinya tetap tersimpan.',
+    'guru' => 'Guru ini tidak dapat dipilih lagi di jadwal baru. Jadwal dan riwayat lama tetap tersimpan.',
+    'mapel' => 'Mata pelajaran ini tidak dapat dipilih lagi di jadwal baru. Jadwal dan riwayat lama tetap tersimpan.',
 ][$resource])
 @php($isUser = $resource === 'pengguna')
 <div class="heading-row">
-    <header class="page-heading"><h1>{{ ['santri' => 'Data Santri', 'kegiatan' => 'Data Kegiatan', 'status' => 'Status Kehadiran', 'pengguna' => 'Data Pengguna'][$resource] }}</h1><p>{{ $intro }}</p></header>
+    <header class="page-heading"><h1>{{ ['santri' => 'Data Santri', 'kegiatan' => 'Data Kegiatan', 'status' => 'Status Kehadiran', 'pengguna' => 'Data Pengguna', 'kelas' => 'Data Kelas', 'guru' => 'Data Guru', 'mapel' => 'Data Mata Pelajaran'][$resource] }}</h1><p>{{ $intro }}</p></header>
     <a class="button primary" href="{{ route($resource.'.create') }}">Tambah {{ $noun }}</a>
 </div>
 

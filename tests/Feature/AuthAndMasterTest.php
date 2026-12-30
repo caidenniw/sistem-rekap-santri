@@ -83,7 +83,7 @@ class AuthAndMasterTest extends TestCase
     public function test_catalog_requires_group_and_keeps_name_unique_within_category(): void
     {
         $this->actingAs(User::factory()->create(['role' => 'admin', 'must_change_password' => false]));
-        $activity = ['name' => 'Belajar', 'category' => 'akademik', 'group' => 'pbm'];
+        $activity = ['name' => 'Belajar', 'category' => 'akademik', 'group' => 'salat'];
         $this->post('/kegiatan', $activity)->assertRedirect('/kegiatan');
         $this->post('/kegiatan', $activity)->assertSessionHasErrors('name');
         $this->post('/kegiatan', array_replace($activity, ['category' => 'pengasuhan', 'group' => 'tahfiz']))->assertRedirect('/kegiatan');
@@ -136,7 +136,7 @@ class AuthAndMasterTest extends TestCase
         $this->patch("/status-kehadiran/$hadir/keaktifan", ['is_active' => '0'])->assertSessionHasErrors('is_active');
         $this->assertDatabaseHas('attendance_statuses', ['id' => $hadir, 'is_active' => true]);
 
-        $this->post('/kegiatan', ['name' => 'Belajar', 'category' => 'akademik', 'group' => 'pbm']);
+        $this->post('/kegiatan', ['name' => 'Belajar', 'category' => 'akademik', 'group' => 'salat']);
         $activity = DB::table('activities')->where('name', 'Belajar')->value('id');
         $this->patch("/kegiatan/$activity", ['name' => 'Belajar', 'category' => 'pengasuhan', 'group' => 'tahfiz'])->assertRedirect('/kegiatan');
         $this->assertDatabaseHas('activities', ['id' => $activity, 'category' => 'pengasuhan', 'group' => 'tahfiz']);
