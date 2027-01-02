@@ -21,7 +21,7 @@ class RoleAccessTest extends TestCase
 
     private function actor(string $role): static
     {
-        return $this->actingAs(User::where('email', $role.'@example.test')->firstOrFail());
+        return $this->actingAs(User::where('role', $role)->firstOrFail());
     }
 
     private function activityId(string $name): int

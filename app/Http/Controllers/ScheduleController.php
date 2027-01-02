@@ -42,11 +42,12 @@ class ScheduleController extends Controller
         ]);
     }
 
-    /** Input rentang jam (mis. jam 1-2) tersimpan sebagai baris per jam. */
+    /** Input rentang jam (mis. jam 1-2), untuk satu kelas atau beberapa kelas gabungan, tersimpan per kelas per jam. */
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'class_id' => ['required', 'integer', Rule::exists('school_classes', 'id')->where('is_active', true)],
+            'class_ids' => ['required', 'array', 'max:20'],
+            'class_ids.*' => ['integer', 'distinct', Rule::exists('school_classes', 'id')->where('is_active', true)],
             'weekday' => ['required', Rule::enum(Weekday::class)],
             'period_from' => ['required', 'integer', 'min:1', 'max:20'],
             'period_to' => ['required', 'integer', 'min:1', 'max:20', 'gte:period_from'],
@@ -62,16 +63,21 @@ class ScheduleController extends Controller
             throw ValidationException::withMessages(['period_from' => 'Jam ke-'.implode(', ', $missing).' belum diatur di Jam Pelajaran untuk hari itu.']);
         }
 
-        DB::transaction(function () use ($data): void {
-            foreach (range($data['period_from'], $data['period_to']) as $period) {
-                ClassSchedule::updateOrCreate(
-                    ['class_id' => $data['class_id'], 'weekday' => $data['weekday'], 'period_number' => $period],
-                    ['subject_id' => $data['subject_id'], 'teacher_id' => $data['teacher_id'] ?? null],
-                );
+        $periods = range($data['period_from'], $data['period_to']);
+        $this->assertTeacherFree($data, (int) $data['weekday'], $periods, $data['class_ids']);
+
+        DB::transaction(function () use ($data, $periods): void {
+            foreach ($data['class_ids'] as $classId) {
+                foreach ($periods as $period) {
+                    ClassSchedule::updateOrCreate(
+                        ['class_id' => $classId, 'weekday' => $data['weekday'], 'period_number' => $period],
+                        ['subject_id' => $data['subject_id'], 'teacher_id' => $data['teacher_id'] ?? null],
+                    );
+                }
             }
         });
 
-        return redirect()->route('jadwal.index', ['class_id' => $data['class_id'], 'weekday' => $data['weekday']])
+        return redirect()->route('jadwal.index', ['class_id' => $data['class_ids'][0], 'weekday' => $data['weekday']])
             ->with('status', 'Jadwal tersimpan untuk jam ke-'.$data['period_from'].' sampai ke-'.$data['period_to'].'.');
     }
 
@@ -93,6 +99,7 @@ class ScheduleController extends Controller
             'subject_id' => ['required', 'integer', Rule::exists('subjects', 'id')->where('is_active', true)],
             'teacher_id' => ['nullable', 'integer', Rule::exists('teachers', 'id')->where('is_active', true)],
         ]);
+        $this->assertTeacherFree($data, $schedule->weekday->value, [$schedule->period_number], [$schedule->class_id]);
         $schedule->update($data);
 
         return redirect()->route('jadwal.index', ['class_id' => $schedule->class_id, 'weekday' => $schedule->weekday->value])
@@ -106,6 +113,25 @@ class ScheduleController extends Controller
         $schedule->delete();
 
         return redirect()->route('jadwal.index', $params)->with('status', 'Jadwal jam ke-'.$schedule->period_number.' dihapus.');
+    }
+
+    /**
+     * Guru boleh mengajar mapel yang sama di beberapa kelas pada jam yang sama (kelas gabungan),
+     * tetapi tidak mungkin mengajar dua mapel berbeda sekaligus.
+     */
+    private function assertTeacherFree(array $data, int $weekday, array $periods, array $classIds): void
+    {
+        if (empty($data['teacher_id'])) {
+            return;
+        }
+        $clash = ClassSchedule::with(['schoolClass', 'subject', 'teacher'])
+            ->where('teacher_id', $data['teacher_id'])->where('weekday', $weekday)
+            ->whereIn('period_number', $periods)->whereNotIn('class_id', $classIds)
+            ->where('subject_id', '!=', $data['subject_id'])->whereRelation('schoolClass', 'is_active', true)
+            ->orderBy('period_number')->first();
+        if ($clash) {
+            throw ValidationException::withMessages(['teacher_id' => "Jadwal bentrok: {$clash->teacher->name} sudah mengajar {$clash->subject->name} di Kelas {$clash->schoolClass->name} pada jam ke-{$clash->period_number}."]);
+        }
     }
 
     private function options(): array

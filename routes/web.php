@@ -91,7 +91,9 @@ Route::middleware(['auth', 'auth.session', ActiveAccount::class])->group(functio
         Route::get('/{class}/{date}/{period}/riwayat/{student}', 'history')->whereNumber(['class', 'period', 'student'])->name('history');
     });
 
+    Route::middleware('can:view-own-schedule')->get('/jadwal-mengajar', [AcademicAttendanceController::class, 'week'])->name('jadwal-mengajar');
     Route::middleware('can:view-academic-reports')->get('/rekap-akademik', [AcademicReportController::class, 'index'])->name('rekap-akademik.index');
+    Route::middleware('can:view-class-sheets')->get('/rekap-akademik/kelas', [AcademicReportController::class, 'weekly'])->name('rekap-akademik.kelas');
 
     Route::middleware('can:record-attendance')->prefix('presensi')->name('presensi.')->controller(AttendanceController::class)->group(function () {
         Route::get('/', 'index')->name('index');

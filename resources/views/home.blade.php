@@ -34,6 +34,24 @@
     </section>
 @endif
 
+@can('record-academic')
+    <section class="panel" aria-labelledby="lesson-title">
+        <div class="section-row">
+            <h2 id="lesson-title">{{ $user->can('view-own-schedule') ? 'Mengajar hari ini' : 'Presensi pelajaran hari ini' }}</h2>
+            <span class="muted">{{ today()->translatedFormat('l, d F Y') }}</span>
+        </div>
+        @if($blocks->isEmpty())
+            <p class="muted">Tidak ada jam pelajaran untuk Anda hari ini.</p>
+        @else
+            @include('academic.attendance.blocks', ['showTeacher' => ! $user->can('view-own-schedule')])
+        @endif
+        <div class="actions panel-actions">
+            <a class="button secondary" href="{{ route('presensi-akademik.index') }}">Buka tanggal lain</a>
+            @can('view-own-schedule')<a class="button secondary" href="{{ route('jadwal-mengajar') }}">Jadwal mengajar mingguan</a>@endcan
+        </div>
+    </section>
+@endcan
+
 @can('record-attendance')
     <section class="panel" aria-labelledby="today-title">
         <div class="section-row">
@@ -67,6 +85,7 @@
     </section>
 @endcan
 
+@can('view-reports')
 <section class="panel" aria-labelledby="stat-title">
     <h2 id="stat-title">Ringkasan{{ $user->can('record-attendance') ? ' bagian Anda' : '' }}</h2>
     <dl class="stats">
@@ -76,6 +95,7 @@
         <div><dt>Data kehadiran bulan ini</dt><dd>{{ $monthRecords }}</dd></div>
     </dl>
 </section>
+@endcan
 
 <div class="work-grid">
     @can('record-attendance')

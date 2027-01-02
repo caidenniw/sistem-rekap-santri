@@ -24,7 +24,7 @@ class FlowPolishTest extends TestCase
 
     private function actor(string $role): static
     {
-        return $this->actingAs(User::where('email', $role.'@example.test')->firstOrFail());
+        return $this->actingAs(User::where('role', $role)->firstOrFail());
     }
 
     private function admin(): static
@@ -80,7 +80,7 @@ class FlowPolishTest extends TestCase
         User::where('role', 'pengasuhan')->update(['is_active' => false]);
 
         $this->get('/dashboard')->assertOk()
-            ->assertSee('7 dari 9 selesai.')
+            ->assertSee('8 dari 10 selesai.')
             ->assertSee('Kegiatan pengasuhan aktif sudah dibuat')
             ->assertSee('Akun petugas pengasuhan sudah aktif');
 

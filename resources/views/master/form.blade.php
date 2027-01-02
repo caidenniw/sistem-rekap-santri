@@ -73,7 +73,17 @@
             @error('role')<span class="field-error" id="role-help">{{ $message }}</span>@enderror
             @if($record)<p class="muted small-note">Jika peran diubah, pengguna ini akan langsung keluar dan perlu masuk ulang. Riwayat presensi yang pernah dicatat tetap tersimpan.</p>@endif
         </fieldset>
-        <fieldset class="field role-choice" @error('class_ids') aria-invalid="true" aria-describedby="class_ids-help" @enderror>
+        <div data-role-only="guru">
+            <x-field name="teacher_id" label="Data guru (wajib untuk peran Guru)" type="select" hint="Akun ini hanya dapat mengisi presensi pada jadwal milik guru yang dipilih.">
+                <option value="">Pilih guru</option>
+                @foreach($teachers ?? [] as $teacherOption)
+                    @php($usedByOther = $teacherOption->user_id && (int) $teacherOption->user_id !== (int) ($record?->id ?? 0))
+                    <option value="{{ $teacherOption->id }}" @selected((int) old('teacher_id', $record?->teacher?->id) === $teacherOption->id) @disabled($usedByOther)>{{ $teacherOption->name }}{{ $teacherOption->code ? ' ('.$teacherOption->code.')' : '' }}{{ $usedByOther ? ' — sudah punya akun' : '' }}</option>
+                @endforeach
+            </x-field>
+            @if(($teachers ?? collect())->isEmpty())<p class="muted small-note">Belum ada guru aktif. Buat dulu di <a href="{{ route('guru.index') }}">Data Guru</a>.</p>@endif
+        </div>
+        <fieldset class="field role-choice" data-role-only="akademik" @error('class_ids') aria-invalid="true" aria-describedby="class_ids-help" @enderror>
             <legend>Kelas yang ditugaskan (petugas akademik)</legend>
             <p class="muted small-note">Hanya berlaku bila peran di atas Petugas akademik. Satu kelas hanya dipegang satu petugas; kelas yang sudah dipegang petugas lain harus dilepas dulu dari akun petugas itu.</p>
             @php($selectedClasses = collect(old('class_ids', $record?->assignedClasses->pluck('id')->all() ?? []))->map(fn ($id) => (int) $id))

@@ -10,16 +10,20 @@ use App\Models\AttendanceStatus;
 use App\Models\ClassSchedule;
 use App\Models\SchoolClass;
 use App\Models\Student;
+use App\Models\Teacher;
 use App\Models\User;
+use App\Services\TeachingBlocks;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class HomeController extends Controller
 {
-    public function __invoke(Request $request): View
+    public function __invoke(Request $request, TeachingBlocks $teaching): View
     {
         $user = $request->user();
+        $date = today()->toDateString();
+        $blocks = $user->can('record-academic') ? $teaching->forUser($user, $date) : collect();
         $scope = ActivityCategory::forRole($user->role);
         $activities = Activity::query()
             ->when($scope, fn ($query, ActivityCategory $category) => $query->where('category', $category->value))
@@ -66,9 +70,10 @@ class HomeController extends Controller
             ['done' => User::where('is_active', true)->where('role', UserRole::Pengasuhan->value)->exists(), 'label' => 'Akun petugas pengasuhan sudah aktif', 'route' => 'pengguna.index'],
             ['done' => SchoolClass::where('is_active', true)->exists(), 'label' => 'Kelas sudah dibuat', 'route' => 'kelas.index'],
             ['done' => ClassSchedule::exists(), 'label' => 'Jadwal pelajaran sudah diisi', 'route' => 'jadwal.index'],
+            ['done' => Teacher::where('is_active', true)->whereNotNull('user_id')->exists(), 'label' => 'Akun guru sudah dibuat dan ditautkan', 'route' => 'pengguna.index'],
             ['done' => SchoolClass::where('is_active', true)->whereNotNull('officer_id')->exists(), 'label' => 'Kelas sudah ditugaskan ke petugas akademik', 'route' => 'pengguna.index'],
         ] : [];
 
-        return view('home', compact('user', 'activities', 'todayRecords', 'monthRecords', 'todaySessions', 'studentCount', 'activityCount', 'todayByActivity', 'setup'));
+        return view('home', compact('user', 'date', 'blocks', 'activities', 'todayRecords', 'monthRecords', 'todaySessions', 'studentCount', 'activityCount', 'todayByActivity', 'setup'));
     }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\MasterRequest;
 use App\Models\Teacher;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 class TeacherController extends MasterController
@@ -15,9 +16,16 @@ class TeacherController extends MasterController
 
     protected string $title = 'Guru';
 
-    protected array $columns = ['name' => 'Nama guru', 'code' => 'Kode/NIP'];
+    protected array $columns = ['name' => 'Nama guru', 'code' => 'Kode/NIP', 'account_label' => 'Akun masuk'];
+
+    protected array $searchColumns = ['name', 'code'];
 
     protected array $uniqueKeys = ['teachers_code_unique' => 'code'];
+
+    protected function query(): Builder
+    {
+        return parent::query()->with('user:id,email');
+    }
 
     public function rulesFor(MasterRequest $request, ?Model $record): array
     {
@@ -41,6 +49,6 @@ class TeacherController extends MasterController
 
     protected function savedMessage(Model $entry, bool $created): string
     {
-        return $created ? "Guru \"{$entry->name}\" ditambahkan." : "Data guru \"{$entry->name}\" diperbarui.";
+        return $created ? "Guru \"{$entry->name}\" ditambahkan. Buat akun masuknya lewat Data Pengguna dengan peran Guru." : "Data guru \"{$entry->name}\" diperbarui.";
     }
 }

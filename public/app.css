@@ -188,6 +188,34 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .roster-save p:empty { display: none; }
 .roster-save button:disabled { cursor: wait; opacity: .75; }
 .roster-form :is(select, input, a, button) { scroll-margin-block-end: 7rem; }
+.sheet-class { margin: 1.1rem 0 .5rem; font-size: 1.1rem; }
+.sheet-class .muted { font-size: .875rem; font-weight: 400; }
+.sheet-row { grid-template-columns: minmax(0, .9fr) minmax(0, 1.7fr) minmax(0, .9fr); }
+.sheet-status { display: grid; gap: .5rem; align-content: start; min-width: 0; }
+.sheet-quick { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .35rem; font-size: .875rem; }
+.quick { min-height: 44px; padding: .2rem .55rem; border: 0; border-radius: .35rem; background: transparent; color: var(--green); font-weight: 650; text-decoration: underline; text-underline-offset: .16em; }
+.quick:hover { background: var(--leaf); }
+.sheet-cells { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: .5rem; }
+.sheet-cell { display: grid; gap: .2rem; font-size: .875rem; font-weight: 650; align-content: start; }
+.sheet-cell select:has(option[data-code="HADIR"]:checked) { background-color: var(--leaf); border-color: var(--green); }
+.sheet-cell select:has(option[data-code="IZIN"]:checked), .sheet-cell select:has(option[data-code="SAKIT"]:checked) { background-color: var(--sand); border-color: #8a5a14; }
+.sheet-cell select:has(option[data-code="ALPA"]:checked) { background-color: #fbefea; border-color: var(--warning); color: var(--warning); }
+.sheet-history a { display: inline-block; padding: .35rem .25rem; }
+.earlier { white-space: nowrap; }
+.earlier.absent { color: var(--warning); font-weight: 650; }
+.form-panel:has(input[name="role"]:checked) [data-role-only] { display: none; }
+.form-panel:has(input[name="role"][value="guru"]:checked) [data-role-only="guru"],
+.form-panel:has(input[name="role"][value="akademik"]:checked) [data-role-only="akademik"] { display: block; }
+.week-sheet :is(th, td) { padding: .35rem .4rem; font-size: .85rem; text-align: center; vertical-align: middle; }
+.week-sheet tbody th, .week-sheet tfoot th, .week-sheet thead tr:first-child th:first-child { position: sticky; inset-inline-start: 0; min-width: 9rem; text-align: start; background: var(--surface); }
+.week-sheet thead tr:first-child th:first-child { background: var(--leaf); }
+.week-sheet small { display: block; font-weight: 400; }
+.week-sheet abbr { text-decoration: none; }
+.week-sheet td { border-inline-start: 1px solid var(--line); }
+.week-sheet .day-start { border-inline-start: 2px solid #80978a; }
+.small-note + .panel { margin-top: 1rem; }
+.week-sheet td.absent { color: var(--warning); font-weight: 700; }
+.week-sheet td.left { outline: 2px solid var(--warning); outline-offset: -3px; }
 .filter-panel { padding-block: .2rem; }
 .setup details summary { min-height: 44px; padding-block: .65rem; color: var(--green); font-weight: 650; cursor: pointer; }
 .filter-summary { min-height: 48px; padding-block: .65rem; cursor: pointer; }
@@ -234,6 +262,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
     .attendance-page .app-header, .attendance-page .breadcrumb { display: none; }
     .attendance-page .heading-row { gap: .55rem; }
     .roster-row { grid-template-columns: minmax(0, 1fr); }
+    .sheet-cells { grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); }
     .today-list li { grid-template-columns: minmax(0, 1fr) auto; }
     .today-list .button { grid-column: 1 / -1; }
     .row-actions { flex-wrap: wrap; }
@@ -251,6 +280,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
     .roster-row { grid-template-columns: minmax(0, 1fr); }
 }
 @page { size: A4; margin: 14mm; }
+@page week-sheet { size: A4 landscape; margin: 8mm; }
 @media print {
     :root { color: #000; background: #fff; font-size: 10pt; }
     .no-print, .skip { display: none !important; }
@@ -260,6 +290,11 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
     tr { break-inside: avoid; }
     th, td { padding: .35rem .5rem; }
     .panel { break-inside: avoid; }
+    .content:has(.week-sheet) { page: week-sheet; }
+    .week-sheet { table-layout: fixed; }
+    .week-sheet :is(th, td) { padding: 1px; font-size: 6pt; overflow-wrap: anywhere; }
+    .week-sheet thead tr:first-child th:first-child { width: 32mm; min-width: 0; }
+    .week-sheet tbody th, .week-sheet tfoot th { min-width: 0; }
 }
 .confirm-dialog > form { padding: 1.5rem; }
 @media (forced-colors: active) {

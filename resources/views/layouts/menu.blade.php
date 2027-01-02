@@ -17,13 +17,18 @@
             {!! $link('jam-pelajaran.index', 'Jam Pelajaran', request()->routeIs('jam-pelajaran.*')) !!}
             {!! $link('jadwal.index', 'Jadwal Pelajaran', request()->routeIs('jadwal.*')) !!}
             {!! $link('kalender-akademik.index', 'Kalender Akademik', request()->routeIs('kalender-akademik.*')) !!}
-            {!! $link('rekap-akademik.index', 'Rekap Akademik', request()->routeIs('rekap-akademik.*')) !!}
         @endcan
 
         @can('record-academic')
             <p class="nav-group">Presensi Pelajaran</p>
-            {!! $link('presensi-akademik.index', 'Jadwal Hari Ini', request()->routeIs('presensi-akademik.*')) !!}
-            {!! $link('rekap-akademik.index', 'Rekap Akademik', request()->routeIs('rekap-akademik.*')) !!}
+            {!! $link('presensi-akademik.index', $user->can('view-own-schedule') ? 'Mengajar Hari Ini' : 'Jadwal Hari Ini', request()->routeIs('presensi-akademik.*')) !!}
+            @can('view-own-schedule')
+                {!! $link('jadwal-mengajar', 'Jadwal Mengajar', request()->routeIs('jadwal-mengajar')) !!}
+            @endcan
+            {!! $link('rekap-akademik.index', 'Rekap Akademik', request()->routeIs('rekap-akademik.index')) !!}
+            @can('view-class-sheets')
+                {!! $link('rekap-akademik.kelas', 'Absen Mingguan Kelas', request()->routeIs('rekap-akademik.kelas')) !!}
+            @endcan
         @endcan
 
         @can('record-attendance')
@@ -42,9 +47,8 @@
             {!! $link('rekap.kegiatan', 'Rekap per Kegiatan', request()->routeIs('rekap.kegiatan')) !!}
             {!! $link('rekap.students', 'Rekap per Santri', request()->routeIs('rekap.students', 'rekap.santri', 'rekap.pick')) !!}
             {!! $link('rekap.print', 'Cetak Laporan', request()->routeIs('rekap.print')) !!}
-            @can('view-academic-reports')
-                {!! $link('rekap-akademik.index', 'Rekap Akademik', request()->routeIs('rekap-akademik.*')) !!}
-            @endcan
+            {!! $link('rekap-akademik.index', 'Rekap Akademik', request()->routeIs('rekap-akademik.index')) !!}
+            {!! $link('rekap-akademik.kelas', 'Absen Mingguan Kelas', request()->routeIs('rekap-akademik.kelas')) !!}
         @endcan
     @endunless
     <div class="account-menu">

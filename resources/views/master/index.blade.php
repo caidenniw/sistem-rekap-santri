@@ -7,7 +7,7 @@
     'status' => 'Pilihan status yang dapat dipilih petugas saat mengisi presensi. Status HADIR dipakai untuk tombol "Isi Hadir" dan tidak dapat diarsipkan.',
     'pengguna' => 'Akun petugas yang dapat masuk ke sistem. Peran menentukan menu dan data yang dapat diakses.',
     'kelas' => 'Kelas santri untuk presensi pelajaran. Petugas akademik ditugaskan ke kelas lewat Data Pengguna; satu kelas hanya dipegang satu petugas.',
-    'guru' => 'Guru yang mengajar mata pelajaran. Guru tidak punya akun masuk; namanya tampil di jadwal dan rekap.',
+    'guru' => 'Guru yang mengajar mata pelajaran. Agar guru dapat mengisi presensi sendiri, buat akunnya di Data Pengguna dengan peran Guru.',
     'mapel' => 'Mata pelajaran yang dijadwalkan per kelas dan jam pelajaran.',
 ][$resource])
 @php($noun = ['santri' => 'santri', 'kegiatan' => 'kegiatan', 'status' => 'status', 'pengguna' => 'pengguna', 'kelas' => 'kelas', 'guru' => 'guru', 'mapel' => 'mata pelajaran'][$resource])

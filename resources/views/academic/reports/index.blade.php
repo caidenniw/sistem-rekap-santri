@@ -10,7 +10,7 @@
         <x-field name="from" label="Dari tanggal" type="date" :value="$from" :remember="false" required />
         <x-field name="to" label="Sampai tanggal" type="date" :value="$to" :remember="false" required />
         <x-field name="class_id" label="Kelas" type="select" :remember="false">
-            <option value="">Semua kelas{{ auth()->user()->role === App\Enums\UserRole::Akademik ? ' yang ditugaskan' : '' }}</option>
+            <option value="">Semua kelas{{ ['akademik' => ' yang ditugaskan', 'guru' => ' yang diajar'][auth()->user()->role->value] ?? '' }}</option>
             @foreach($classes as $classOption)
                 <option value="{{ $classOption->id }}" @selected($selected && $selected->id === $classOption->id)>Kelas {{ $classOption->name }}</option>
             @endforeach

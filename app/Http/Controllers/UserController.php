@@ -7,6 +7,7 @@ use App\Enums\UserRole;
 use App\Http\Requests\MasterRequest;
 use App\Models\Activity;
 use App\Models\SchoolClass;
+use App\Models\Teacher;
 use App\Models\User;
 use App\Rules\PasswordBytes;
 use Closure;
@@ -49,6 +50,7 @@ class UserController extends MasterController
             'password' => $record ? ['missing'] : PasswordBytes::rules(),
             'class_ids' => ['sometimes', 'array'],
             'class_ids.*' => ['integer', 'min:1'],
+            'teacher_id' => ['nullable', 'required_if:role,'.UserRole::Guru->value, 'integer', Rule::exists('teachers', 'id')],
         ];
     }
 
@@ -66,16 +68,21 @@ class UserController extends MasterController
 
         $classes = SchoolClass::with('officer:id,name')->where('is_active', true)->orderBy('name')->get();
 
-        return ['rolesWithoutActivity' => $missing, 'classes' => $classes];
+        $teachers = Teacher::with('user:id,name')->where('is_active', true)
+            ->when($record, fn ($q) => $q->orWhere('user_id', $record->id))->orderBy('name')->get();
+
+        return ['rolesWithoutActivity' => $missing, 'classes' => $classes, 'teachers' => $teachers];
     }
 
     protected function persist(Model $record, array $data): void
     {
         $classIds = array_map('intval', $data['class_ids'] ?? []);
-        unset($data['class_ids']);
-        DB::transaction(function () use ($record, $data, $classIds): void {
+        $teacherId = (int) ($data['teacher_id'] ?? 0);
+        unset($data['class_ids'], $data['teacher_id']);
+        DB::transaction(function () use ($record, $data, $classIds, $teacherId): void {
             parent::persist($record, $data);
             $this->syncClasses($record, $classIds);
+            $this->syncTeacher($record, $teacherId);
             // A new role changes the menus and gates; force a fresh login.
             if (! $record->wasRecentlyCreated && $record->wasChanged('role')) {
                 $record->revokeSessions();
@@ -111,6 +118,23 @@ class UserController extends MasterController
             ->update(['officer_id' => null]);
         if ($classIds !== []) {
             SchoolClass::whereIntegerInRaw('id', $classIds)->update(['officer_id' => $record->id]);
+        }
+    }
+
+    /** Akun berperan Guru ditautkan ke satu data guru; jadwal guru itulah yang menentukan presensi yang boleh diisi. */
+    private function syncTeacher(Model $record, int $teacherId): void
+    {
+        $teacherId = $record->role === UserRole::Guru ? $teacherId : 0;
+        if ($teacherId) {
+            $teacher = Teacher::whereKey($teacherId)->lockForUpdate()->firstOrFail();
+            if ($teacher->user_id !== null && (int) $teacher->user_id !== (int) $record->id) {
+                $holder = User::whereKey($teacher->user_id)->value('email');
+                throw ValidationException::withMessages(['teacher_id' => "{$teacher->name} sudah memakai akun {$holder}. Pilih guru lain atau ubah akun tersebut."]);
+            }
+        }
+        Teacher::where('user_id', $record->id)->whereKeyNot($teacherId)->update(['user_id' => null]);
+        if ($teacherId) {
+            $teacher->update(['user_id' => $record->id]);
         }
     }
 

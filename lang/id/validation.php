@@ -28,6 +28,8 @@ return [
     'regex' => 'Format :attribute tidak sah.',
     'required' => ':attribute wajib diisi.',
     'required_with' => ':attribute wajib diisi bersama :values.',
+    'required_if' => ':attribute wajib diisi untuk pilihan ini.',
+    'json' => 'Format :attribute tidak sah.',
     'string' => ':attribute harus berupa teks.',
     'unique' => ':attribute sudah digunakan.',
     'attributes' => [
@@ -35,6 +37,7 @@ return [
         'password_confirmation' => 'Konfirmasi kata sandi', 'current_password' => 'Kata sandi saat ini',
         'student_number' => 'Kode santri', 'category' => 'Bagian', 'role' => 'Peran', 'is_active' => 'Keaktifan', 'group' => 'Jenis kegiatan', 'code' => 'Kode status',
         'label' => 'Nama status', 'student_id' => 'Santri',
+        'teacher_id' => 'Guru', 'class_ids' => 'Kelas', 'class_ids.*' => 'Kelas',
         'activity_id' => 'Kegiatan', 'from' => 'Tanggal mulai', 'to' => 'Tanggal akhir',
         'statuses' => 'Daftar status presensi', 'statuses.*' => 'Status presensi',
         'reasons' => 'Daftar alasan', 'reasons.*' => 'Alasan perubahan', 'revision' => 'Revisi presensi',

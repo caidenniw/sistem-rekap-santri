@@ -10,12 +10,18 @@
             <div><dt>Hari / jam</dt><dd>{{ $record->weekday->label() }} · jam ke-{{ $record->period_number }}</dd></div>
         </dl>
     @else
-        <x-field name="class_id" label="Kelas" type="select" required>
-            <option value="">Pilih kelas</option>
+        @php($selectedClasses = array_map('intval', (array) old('class_ids', $classId ? [$classId] : [])))
+        <fieldset class="field role-choice" @error('class_ids') aria-invalid="true" aria-describedby="class_ids-help" @enderror>
+            <legend>Kelas <span aria-hidden="true">*</span></legend>
+            <p class="muted small-note">Centang lebih dari satu jika kelasnya digabung. Guru akan mengisi presensi kelas gabungan dalam satu lembar.</p>
             @foreach($classes as $classOption)
-                <option value="{{ $classOption->id }}" @selected((int) old('class_id', $classId) === $classOption->id)>Kelas {{ $classOption->name }}</option>
+                <label class="choice">
+                    <input type="checkbox" name="class_ids[]" value="{{ $classOption->id }}" @checked(in_array($classOption->id, $selectedClasses, true))>
+                    <span><strong>Kelas {{ $classOption->name }}</strong></span>
+                </label>
             @endforeach
-        </x-field>
+            @error('class_ids')<span class="field-error" id="class_ids-help">{{ $message }}</span>@enderror
+        </fieldset>
         <x-field name="weekday" label="Hari" type="select" required>
             @foreach(App\Enums\Weekday::cases() as $day)
                 <option value="{{ $day->value }}" @selected((int) old('weekday', $weekday) === $day->value)>{{ $day->label() }}</option>

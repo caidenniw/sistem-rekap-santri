@@ -1,9 +1,10 @@
 @extends('layouts.app')
-@section('title', 'Jadwal Hari Ini')
+@php($isTeacher = $user->role === App\Enums\UserRole::Guru)
+@section('title', $isTeacher ? 'Mengajar Hari Ini' : 'Jadwal Hari Ini')
 @section('content')
 <header class="page-heading">
-    <h1>Jadwal Hari Ini</h1>
-    <p>Presensi pelajaran kelas yang ditugaskan kepada Anda — {{ \Illuminate\Support\Carbon::parse($date)->translatedFormat('l, d F Y') }}.</p>
+    <h1>{{ $isTeacher ? 'Mengajar Hari Ini' : 'Jadwal Hari Ini' }}</h1>
+    <p>{{ $isTeacher ? 'Kelas dan jam yang Anda ajar' : 'Presensi pelajaran kelas yang ditugaskan kepada Anda' }} — {{ \Illuminate\Support\Carbon::parse($date)->translatedFormat('l, d F Y') }}.</p>
 </header>
 <search class="panel">
     <form method="get" action="{{ route('presensi-akademik.index') }}" class="filters">
@@ -13,37 +14,32 @@
 </search>
 @if($holiday)
     <p class="panel"><strong>Libur.</strong> Tidak ada sesi pelajaran pada tanggal ini.@if($calendarDay?->note) {{ $calendarDay->note }}@endif</p>
-@elseif($rows->isEmpty())
+@elseif($calendarDay?->type->value === 'custom')
+    <p class="notice" role="note">Jadwal khusus pada tanggal ini.@if($calendarDay->note) {{ $calendarDay->note }}@endif</p>
+@endif
+@if($isTeacher)
+    @if(! $user->teacher)
+        <p class="panel">Akun Anda belum ditautkan ke data guru. Hubungi admin untuk menautkannya lewat Data Pengguna.</p>
+    @elseif($blocks->isNotEmpty())
+        <section class="panel" aria-label="Jadwal mengajar">@include('academic.attendance.blocks')</section>
+    @elseif(! $holiday)
+        <p class="panel">Anda tidak punya jam mengajar pada tanggal ini. Lihat <a href="{{ route('jadwal-mengajar') }}">jadwal mengajar mingguan</a>.</p>
+    @endif
+@elseif($classes->isEmpty())
     <p class="panel">Belum ada kelas yang ditugaskan kepada Anda. Hubungi admin untuk menugaskan kelas lewat Data Pengguna.</p>
 @else
-    @if($calendarDay && $calendarDay->type->value === 'custom')
-        <p class="notice" role="note">Jadwal khusus pada tanggal ini.@if($calendarDay->note) {{ $calendarDay->note }}@endif</p>
-    @endif
-    @foreach($rows as $row)
-        <section class="panel" aria-labelledby="kelas-{{ $row['class']->id }}">
+    @php($byClass = $blocks->groupBy(fn ($block) => $block['classes']->first()->id))
+    @foreach($classes as $class)
+        @continue($holiday && ! $byClass->has($class->id))
+        <section class="panel" aria-labelledby="kelas-{{ $class->id }}">
             <div class="section-row">
-                <h2 id="kelas-{{ $row['class']->id }}">Kelas {{ $row['class']->name }}</h2>
-                <span class="muted">{{ $row['student_total'] }} santri aktif</span>
+                <h2 id="kelas-{{ $class->id }}">Kelas {{ $class->name }}</h2>
+                @if($byClass->has($class->id))<span class="muted">{{ $byClass[$class->id]->first()['student_total'] }} santri aktif</span>@endif
             </div>
-            @if($row['slots']->isEmpty())
-                <p class="muted">Tidak ada jadwal pelajaran untuk kelas ini pada tanggal tersebut.</p>
+            @if($byClass->has($class->id))
+                @include('academic.attendance.blocks', ['blocks' => $byClass[$class->id], 'showTeacher' => true])
             @else
-                <ul class="today-list" role="list">
-                    @foreach($row['slots'] as $slot)
-                        <li>
-                            <div>
-                                <strong>Jam ke-{{ $slot['period_number'] }} · {{ $slot['title'] }}</strong>
-                                <span class="muted">{{ $slot['time_label'] ?? 'Jam belum diatur' }}@if($slot['teacher_name']) — {{ $slot['teacher_name'] }}@endif</span>
-                            </div>
-                            <span @class(['badge', 'neutral' => $slot['filled'] === 0, 'warn' => $slot['filled'] > 0 && $slot['filled'] < $row['student_total']])>
-                                {{ $slot['filled'] === 0 ? 'Belum diisi' : ($slot['filled'] >= $row['student_total'] ? 'Lengkap' : $slot['filled'].' dari '.$row['student_total'].' santri') }}
-                            </span>
-                            <a class="button {{ $slot['filled'] === 0 ? 'primary' : 'secondary' }}" href="{{ route('presensi-akademik.show', ['class' => $row['class']->id, 'date' => $date, 'period' => $slot['period_number']]) }}">
-                                {{ $slot['filled'] === 0 ? 'Isi presensi' : 'Lihat / ubah' }}<span class="visually-hidden"> kelas {{ $row['class']->name }} jam ke-{{ $slot['period_number'] }}</span>
-                            </a>
-                        </li>
-                    @endforeach
-                </ul>
+                <p class="muted">Tidak ada jadwal pelajaran untuk kelas ini pada tanggal tersebut.</p>
             @endif
         </section>
     @endforeach

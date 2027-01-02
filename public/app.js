@@ -37,41 +37,25 @@ if (mobileMenu) {
     });
 }
 
-const roster = document.querySelector('[data-attendance-form]');
-if (roster) {
-    const rows = [...roster.querySelectorAll('[data-attendance-row]')].map(row => {
-        const status = row.querySelector('[data-attendance-status]');
-        const reason = row.querySelector('[data-attendance-reason]');
-        return { status, reason, input: reason?.querySelector('input') };
-    });
-    const valueOf = group => group.querySelector('input[type="radio"]:checked')?.value ?? '';
-    const changes = roster.querySelector('[data-attendance-changes]');
-    const submit = roster.querySelector('button[type="submit"]');
+// Shared by both attendance forms: unsaved-change counter, leave warning, and double-submit guard.
+const trackUnsaved = (form, countChanges) => {
+    const changes = form.querySelector('[data-attendance-changes]');
+    const submit = form.querySelector('button[type="submit"]');
     const submitLabel = submit.textContent;
     let pending = false;
-
     const warn = event => {
         event.preventDefault();
         event.returnValue = true;
     };
     const update = () => {
-        let count = 0;
-        for (const { status, reason, input } of rows) {
-            const value = valueOf(status);
-            const changed = value !== status.dataset.savedStatus;
-            if (changed) count += 1;
-            if (reason) {
-                reason.hidden = !changed && !reason.hasAttribute('data-reason-error');
-                input.required = changed && value !== '';
-            }
-        }
+        const count = countChanges();
         changes.textContent = count ? `${count} isian belum tersimpan` : '';
         if (count && !pending) window.addEventListener('beforeunload', warn);
         else window.removeEventListener('beforeunload', warn);
     };
     changes.hidden = false;
-    roster.addEventListener('change', update);
-    roster.addEventListener('submit', event => {
+    form.addEventListener('change', update);
+    form.addEventListener('submit', event => {
         if (pending) {
             event.preventDefault();
             return;
@@ -88,32 +72,93 @@ if (roster) {
         update();
     });
     update();
+    return update;
+};
 
-    const copyPrevious = roster.querySelector('[data-copy-previous]');
-    if (copyPrevious) {
-        copyPrevious.hidden = false;
-        copyPrevious.addEventListener('click', () => {
-            let map = {};
-            try { map = JSON.parse(copyPrevious.dataset.copyPrevious); } catch { map = {}; }
-            for (const row of roster.querySelectorAll('[data-attendance-row][data-student-id]')) {
-                const statusId = map[row.dataset.studentId];
-                if (!statusId) continue;
-                const radio = row.querySelector(`input[type="radio"][value="${statusId}"]`);
-                if (radio) radio.checked = true;
+const roster = document.querySelector('[data-attendance-form]');
+if (roster) {
+    const rows = [...roster.querySelectorAll('[data-attendance-row]')].map(row => {
+        const status = row.querySelector('[data-attendance-status]');
+        const reason = row.querySelector('[data-attendance-reason]');
+        return { status, reason, input: reason?.querySelector('input') };
+    });
+    const valueOf = group => group.querySelector('input[type="radio"]:checked')?.value ?? '';
+    const update = trackUnsaved(roster, () => {
+        let count = 0;
+        for (const { status, reason, input } of rows) {
+            const value = valueOf(status);
+            const changed = value !== status.dataset.savedStatus;
+            if (changed) count += 1;
+            if (reason) {
+                reason.hidden = !changed && !reason.hasAttribute('data-reason-error');
+                input.required = changed && value !== '';
             }
-            update();
-        });
-    }
+        }
+        return count;
+    });
 
     const bulk = roster.querySelector('[data-fill-attendance]');
     if (bulk) {
         bulk.hidden = false;
         bulk.addEventListener('click', () => {
             for (const group of roster.querySelectorAll('[data-attendance-row]:not([data-no-bulk]) [data-attendance-status]')) {
-                if (valueOf(group) && !bulk.dataset.fillAll) continue;
+                if (valueOf(group)) continue;
                 const hadir = group.querySelector(`input[type="radio"][value="${bulk.dataset.fillAttendance}"]`);
                 if (hadir) hadir.checked = true;
             }
+            update();
+        });
+    }
+}
+
+// Lesson sheet: one row per student, one select per lesson period.
+const sheet = document.querySelector('[data-sheet-form]');
+if (sheet) {
+    const rows = [...sheet.querySelectorAll('[data-sheet-row]')].map(row => {
+        const reason = row.querySelector('[data-sheet-reason]');
+        return { row, cells: [...row.querySelectorAll('select')], reason, input: reason?.querySelector('input') };
+    });
+    const update = trackUnsaved(sheet, () => {
+        let count = 0;
+        for (const { cells, reason, input } of rows) {
+            const changed = cells.filter(cell => cell.value !== cell.dataset.saved);
+            const corrected = changed.some(cell => cell.dataset.saved !== '');
+            count += changed.length;
+            if (reason) {
+                reason.hidden = !corrected && !reason.hasAttribute('data-reason-error');
+                input.required = corrected;
+            }
+        }
+        return count;
+    });
+    // Statuses archived since the previous lesson are not offered here, so skip values without an option.
+    const set = (cell, value) => {
+        if ([...cell.options].some(option => option.value === value)) cell.value = value;
+    };
+    const fillEmpty = sheet.querySelector('[data-fill-empty]');
+    if (fillEmpty) {
+        fillEmpty.hidden = false;
+        fillEmpty.addEventListener('click', () => {
+            for (const { cells } of rows) for (const cell of cells) if (!cell.value) set(cell, fillEmpty.dataset.fillEmpty);
+            update();
+        });
+    }
+    const copyPrevious = sheet.querySelector('[data-copy-previous]');
+    if (copyPrevious) {
+        copyPrevious.hidden = false;
+        copyPrevious.addEventListener('click', () => {
+            for (const { row, cells } of rows) for (const cell of cells) if (!cell.value && row.dataset.previous) set(cell, row.dataset.previous);
+            update();
+        });
+    }
+    for (const { row, cells } of rows) {
+        const quick = row.querySelector('[data-quick]');
+        if (!quick) continue;
+        quick.hidden = false;
+        quick.addEventListener('click', event => {
+            const value = event.target.closest('[data-fill-row]')?.dataset.fillRow;
+            if (!value) return;
+            for (const cell of cells) set(cell, value);
             update();
         });
     }

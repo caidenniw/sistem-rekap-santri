@@ -7,7 +7,8 @@ Sistem web presensi dan rekapitulasi kehadiran santri untuk Pondok Pesantren Sye
 | Peran | Kewenangan |
 |---|---|
 | Admin | Mengelola data santri, kelas, guru, mata pelajaran, jam pelajaran, jadwal, kalender akademik, kegiatan, status kehadiran, dan akun pengguna termasuk penugasan kelas ke petugas akademik; melihat seluruh rekapitulasi. Admin tidak mencatat presensi. |
-| Petugas akademik | Mencatat presensi pelajaran per jam untuk kelas yang ditugaskan kepadanya (menu Jadwal Hari Ini), presensi Salat Zuhur dan Salat Asar; melihat rekap akademik dan rekap lingkup akademik. |
+| Petugas akademik | Memantau dan melengkapi presensi pelajaran semua jam pada kelas yang ditugaskan kepadanya (menu Jadwal Hari Ini), mencatat presensi Salat Zuhur dan Salat Asar; melihat rekap akademik dan rekap lingkup akademik. |
+| Guru | Masuk dengan akun sendiri; mencatat presensi hanya pada kelas dan jam yang ia ajar (menu Mengajar Hari Ini), melihat jadwal mengajar mingguan dan rekap jam yang diajarnya. |
 | Petugas pengasuhan | Mencatat presensi Tahfiz, Salat Subuh, Salat Magrib, dan Salat Isya; melihat rekap lingkup pengasuhan. |
 | Staf / Wakur | Melihat seluruh rekapitulasi, memfilter periode/kegiatan/santri, mencetak, dan menyimpan PDF. Tidak mencatat presensi. |
 
@@ -15,11 +16,13 @@ Status kehadiran bersifat global untuk semua kegiatan: **Hadir**, **Izin**, **Sa
 
 ## Presensi akademik per kelas dan jam pelajaran
 
-- Master data: **Kelas** (santri memiliki kelas), **Guru** (tanpa akun masuk), **Mata Pelajaran**, dan **Jam Pelajaran** per hari Senin-Sabtu. Jam pelajaran adalah satuan yang durasinya diatur admin (mis. 45 menit) dan boleh berbeda antarhari.
-- **Jadwal Pelajaran** mingguan per kelas; mata pelajaran beberapa jam diinput sekali sebagai rentang (mis. jam 1-2) dan tersimpan per jam.
+- Master data: **Kelas** (santri memiliki kelas), **Guru** (akun masuk dibuat di Data Pengguna dengan peran Guru, lalu ditautkan ke data guru), **Mata Pelajaran**, dan **Jam Pelajaran** per hari Senin-Sabtu. Jam pelajaran adalah satuan yang durasinya diatur admin (mis. 45 menit) dan boleh berbeda antarhari.
+- **Jadwal Pelajaran** mingguan per kelas; mata pelajaran beberapa jam diinput sekali sebagai rentang (mis. jam 1-2) dan tersimpan per jam. Centang beberapa kelas sekaligus untuk kelas gabungan. Guru yang sudah mengajar mapel lain pada jam yang sama ditolak.
 - **Kalender Akademik** per tanggal: Normal, Libur (tidak ada sesi), atau Jadwal khusus (memakai jadwal hari lain dan/atau menambah, mengubah, meniadakan sesi per kelas; sesi tambahan bisa kegiatan bebas seperti Class Meeting dan tetap diabsen per kelas; sesi yang ditiadakan tidak dihitung Alpa).
 - Admin menugaskan kelas ke petugas akademik lewat checklist di Data Pengguna. Satu kelas hanya dipegang satu petugas; satu petugas boleh memegang beberapa kelas dan hanya melihat/mengisi kelasnya.
-- Presensi diisi **per jam pelajaran** (santri bisa Hadir jam 1 dan Alpa jam 2), dengan tombol Semua Hadir dan Salin dari jam sebelumnya, alasan perubahan wajib, riwayat perubahan, dan perlindungan revision seperti presensi kegiatan.
+- Jam berurutan dengan mapel dan guru yang sama diisi dalam **satu lembar**, begitu pula kelas gabungan milik guru. Status tetap tersimpan **per jam pelajaran** (santri bisa Hadir jam 1 dan Alpa jam 2), dengan tombol Semua Hadir dan Salin dari jam sebelumnya, alasan perubahan wajib, riwayat perubahan, dan perlindungan revision.
+- **Guru pengganti**: buat Jadwal khusus di Kalender Akademik untuk tanggal itu, lalu tambahkan sesi dengan guru penggantinya. Petugas akademik kelas juga dapat mengisi jam tersebut.
+- **Absen Mingguan Kelas** menampilkan santri x jam pelajaran selama Senin-Sabtu seperti absen kertas, dapat dicetak, dan menandai santri yang Alpa setelah hadir pada jam sebelumnya di hari yang sama (indikasi cabut).
 - **Rekap Akademik** menampilkan progres pengisian per kelas per hari, total, serta rekap per santri, per mata pelajaran/kegiatan, dan per guru. Admin dan Wakur melihat semua; petugas akademik hanya kelasnya.
 - Kegiatan PBM lama diarsipkan oleh migrasi dan tidak dapat diisi lagi; riwayat presensi PBM lama tetap tersimpan dan tampil di rekap kegiatan.
 
@@ -56,7 +59,7 @@ Skrip menyalakan Laravel lalu membuat URL `https://*.trycloudflare.com` memakai 
 
 ### Pilih cara mengisi data awal
 
-- **Data fiktif:** sebelum memasukkan data lain, jalankan `php artisan db:seed --class=DemoSeeder`, lalu opsional `php artisan db:seed --class=DemoAttendanceSeeder` untuk mengisi contoh presensi dua hari. Seeder master membuat 13 santri fiktif di kelas 7.1 dan 8.1, 6 kegiatan, 4 status global, guru/mata pelajaran/jam pelajaran/jadwal mingguan contoh, dan kedua kelas ditugaskan ke akun akademik demo, dan empat akun: `admin@example.test`, `akademik@example.test`, `pengasuhan@example.test`, serta `wakur@example.test`. Semua memakai kata sandi `DemoSantri2026!`. Seeder hanya berjalan pada `local`/`testing` (atau saat `DEMO_SEED=true`) dan menolak basis data yang sudah berisi master.
+- **Data fiktif:** sebelum memasukkan data lain, jalankan `php artisan db:seed --class=DemoSeeder`, lalu opsional `php artisan db:seed --class=DemoAttendanceSeeder` untuk mengisi contoh presensi dua hari. Seeder master membuat 13 santri fiktif, 6 kegiatan, 4 status global, dan empat akun: `admin@gmail.com`, `akademik@gmail.com`, `pengasuhan@rekap.test`, serta `wakur@rekap.test`, lalu memanggil `AcademicDemoSeeder`: kelas 7 Wustha, 7 SMP, dan 8 Wustha, mapel, jam pelajaran, jadwal mingguan, serta akun guru `guru1@rekap.test` sampai `guru4@rekap.test`. `AcademicDemoSeeder` juga dapat dijalankan sendiri bila santri dan akun sudah ada tetapi data akademik masih kosong. Semua memakai kata sandi `password`. Seeder hanya berjalan pada `local`/`testing` (atau saat `DEMO_SEED=true`) dan menolak basis data yang sudah berisi master.
 - **Data operasional:** jangan jalankan seeder demo. Jalankan `php artisan app:create-admin alamat-email-admin`, lalu ganti kata sandi saat masuk. Admin mengisi data santri, kegiatan beserta jenis dan petugasnya, status resmi, dan akun petugas. Gunakan HTTPS, `APP_ENV=production`, `APP_DEBUG=false`, dan `SESSION_SECURE_COOKIE=true`. Simpan cadangan DB dan `APP_KEY` secara terpisah. Jangan menggunakan data nyata pada schema demo atau tes.
 
 ## Deploy ke Railway

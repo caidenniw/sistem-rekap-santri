@@ -25,17 +25,17 @@ class AcademicAttendanceTest extends TestCase
 
     private function actor(string $role): static
     {
-        return $this->actingAs(User::where('email', $role.'@example.test')->firstOrFail());
+        return $this->actingAs(User::where('role', $role)->firstOrFail());
     }
 
-    private function classId(string $name = '8.1'): int
+    private function classId(string $name = '8 Wustha'): int
     {
         return DB::table('school_classes')->where('name', $name)->value('id');
     }
 
     private function studentId(string $code = '008'): int
     {
-        // Santri 008-013 berada di kelas 8.1 pada data demo.
+        // Santri 008-013 berada di kelas 8 Wustha pada data demo.
         return DB::table('students')->where('student_number', $code)->value('id');
     }
 
@@ -47,6 +47,13 @@ class AcademicAttendanceTest extends TestCase
     private function slotUrl(int $period, string $date = self::MONDAY, ?int $classId = null): string
     {
         return '/presensi-akademik/'.($classId ?? $this->classId())."/$date/$period";
+    }
+
+    private function sheet(int $period, int $revision, array $statuses, array $reasons = [], ?int $classId = null): array
+    {
+        $classId ??= $this->classId();
+
+        return ['revisions' => ["$classId-$period" => $revision], 'statuses' => ["$classId-$period" => $statuses], 'reasons' => [$classId => $reasons]];
     }
 
     public function test_admin_manages_academic_master_data_and_schedule_range(): void
@@ -68,7 +75,7 @@ class AcademicAttendanceTest extends TestCase
         $subject = DB::table('subjects')->where('code', 'SEJ')->value('id');
         $teacher = DB::table('teachers')->where('code', 'GR99')->value('id');
         $this->post('/jadwal', [
-            'class_id' => $class, 'weekday' => 1, 'period_from' => 9, 'period_to' => 10,
+            'class_ids' => [$class], 'weekday' => 1, 'period_from' => 9, 'period_to' => 10,
             'subject_id' => $subject, 'teacher_id' => $teacher,
         ])->assertRedirect();
         // Rentang tersimpan per jam.
@@ -76,7 +83,7 @@ class AcademicAttendanceTest extends TestCase
         $this->assertDatabaseHas('class_schedules', ['class_id' => $class, 'weekday' => 1, 'period_number' => 10, 'subject_id' => $subject]);
         // Jam yang belum diatur ditolak.
         $this->post('/jadwal', [
-            'class_id' => $class, 'weekday' => 1, 'period_from' => 11, 'period_to' => 11, 'subject_id' => $subject,
+            'class_ids' => [$class], 'weekday' => 1, 'period_from' => 11, 'period_to' => 11, 'subject_id' => $subject,
         ])->assertSessionHasErrors('period_from');
 
         // Santri dapat dipindah kelas oleh admin.
@@ -92,18 +99,18 @@ class AcademicAttendanceTest extends TestCase
         $class = $this->classId();
         $second = User::factory()->create(['role' => 'akademik', 'must_change_password' => false]);
 
-        // Kelas 8.1 sudah dipegang petugas akademik demo; petugas kedua tidak bisa mengambilnya.
+        // Kelas 8 Wustha sudah dipegang petugas akademik demo; petugas kedua tidak bisa mengambilnya.
         $this->patch("/pengguna/$second->id", [
             'name' => $second->name, 'email' => $second->email, 'role' => 'akademik', 'class_ids' => [$class],
         ])->assertSessionHasErrors('class_ids');
         $this->assertSame(
-            User::where('email', 'akademik@example.test')->value('id'),
+            User::where('role', 'akademik')->value('id'),
             SchoolClass::find($class)->officer_id,
         );
 
         // Admin melepas dari petugas pertama, lalu memindahkan ke petugas kedua.
-        $first = User::where('email', 'akademik@example.test')->firstOrFail();
-        $otherClass = $this->classId('7.1');
+        $first = User::where('role', 'akademik')->firstOrFail();
+        $otherClass = $this->classId('7 Wustha');
         $this->patch("/pengguna/$first->id", [
             'name' => $first->name, 'email' => $first->email, 'role' => 'akademik', 'class_ids' => [$otherClass],
         ])->assertRedirect('/pengguna');
@@ -126,14 +133,14 @@ class AcademicAttendanceTest extends TestCase
         $budi = $this->studentId('009');
 
         $this->actor('akademik')->get('/presensi-akademik')->assertOk()
-            ->assertSee('Kelas 8.1')->assertSee('Jam ke-1')->assertSee('Belum diisi');
+            ->assertSee('Kelas 8 Wustha')->assertSee('Jam ke-1–2')->assertSee('Belum diisi');
         $this->get($this->slotUrl(1))->assertOk()->assertSee('Semua Hadir');
 
         // Hadir jam 1, Alpa jam 2 untuk santri yang sama.
-        $this->put($this->slotUrl(1), ['revision' => 0, 'statuses' => [$andi => $this->statusId('HADIR'), $budi => $this->statusId('HADIR')]])
-            ->assertRedirect();
-        $this->put($this->slotUrl(2), ['revision' => 0, 'statuses' => [$andi => $this->statusId('ALPA'), $budi => $this->statusId('HADIR')]])
-            ->assertRedirect();
+        $this->put($this->slotUrl(1), $this->sheet(1, 0, [$andi => $this->statusId('HADIR'), $budi => $this->statusId('HADIR')]))
+            ->assertSessionHasNoErrors();
+        $this->put($this->slotUrl(2), $this->sheet(2, 0, [$andi => $this->statusId('ALPA'), $budi => $this->statusId('HADIR')]))
+            ->assertSessionHasNoErrors();
         $this->assertDatabaseCount('academic_attendance_sessions', 2);
         $this->assertDatabaseHas('academic_attendance_records', ['student_id' => $andi, 'attendance_status_id' => $this->statusId('ALPA')]);
 
@@ -142,15 +149,15 @@ class AcademicAttendanceTest extends TestCase
 
         // Santri kelas lain tidak bisa diisi di kelas ini.
         $outsider = $this->studentId('001');
-        $this->put($this->slotUrl(3), ['revision' => 0, 'statuses' => [$outsider => $this->statusId('HADIR')]])
-            ->assertSessionHasErrors("statuses.$outsider");
+        $this->put($this->slotUrl(3), $this->sheet(3, 0, [$outsider => $this->statusId('HADIR')]))
+            ->assertSessionHasErrors('statuses.'.$this->classId()."-3.$outsider");
         $this->assertDatabaseCount('academic_attendance_sessions', 2);
 
         // Petugas lain yang tidak memegang kelas ini tidak bisa membuka/mengisi.
         $other = User::factory()->create(['role' => 'akademik', 'must_change_password' => false]);
         $this->flushSession();
         $this->actingAs($other)->get($this->slotUrl(1))->assertNotFound();
-        $this->put($this->slotUrl(1), ['revision' => 1, 'statuses' => [$andi => $this->statusId('IZIN')], 'reasons' => [$andi => 'x']])
+        $this->put($this->slotUrl(1), $this->sheet(1, 1, [$andi => $this->statusId('IZIN')], [$andi => 'x']))
             ->assertNotFound();
         $this->get('/presensi-akademik')->assertOk()->assertSee('Belum ada kelas yang ditugaskan');
 
@@ -165,14 +172,20 @@ class AcademicAttendanceTest extends TestCase
     {
         $andi = $this->studentId('008');
         $url = $this->slotUrl(1);
-        $this->actor('akademik')->put($url, ['revision' => 0, 'statuses' => [$andi => $this->statusId('HADIR')]])->assertRedirect();
+        $class = $this->classId();
+        $budi = $this->studentId('009');
+        $hadir = $this->statusId('HADIR');
+        $this->actor('akademik')->put($url, $this->sheet(1, 0, [$andi => $hadir]))->assertSessionHasNoErrors();
 
-        $this->put($url, ['revision' => 1, 'statuses' => [$andi => $this->statusId('IZIN')]])
-            ->assertSessionHasErrors("reasons.$andi");
-        $this->put($url, ['revision' => 1, 'statuses' => [$andi => $this->statusId('IZIN')], 'reasons' => [$andi => 'Surat izin menyusul']])
-            ->assertRedirect();
-        $this->put($url, ['revision' => 1, 'statuses' => [$andi => $this->statusId('ALPA')], 'reasons' => [$andi => 'Tab lama']])
-            ->assertStatus(409);
+        $this->put($url, $this->sheet(1, 1, [$andi => $this->statusId('IZIN')]))
+            ->assertSessionHasErrors("reasons.$class.$andi");
+        $this->put($url, $this->sheet(1, 1, [$andi => $this->statusId('IZIN')], [$andi => 'Surat izin menyusul']))
+            ->assertSessionHasNoErrors();
+        // Tab lama: ditolak, isian baru dipertahankan, dan status Andi yang tidak disentuh tidak dikembalikan ke Hadir.
+        $this->put($url, $this->sheet(1, 1, [$andi => $hadir, $budi => $hadir], [$andi => 'Tab lama'])
+            + ['base' => json_encode(["$class-1" => [$andi => $hadir]])])
+            ->assertSessionHasErrors('statuses')->assertSessionHasInput('statuses', ["$class-1" => [$budi => $hadir]]);
+        $this->assertDatabaseMissing('academic_attendance_records', ['student_id' => $budi]);
         $this->get("$url/riwayat/$andi")->assertOk()->assertSee('Surat izin menyusul')->assertDontSee('Tab lama');
         $this->assertDatabaseCount('academic_attendance_changes', 2);
     }
@@ -209,8 +222,8 @@ class AcademicAttendanceTest extends TestCase
         // Jam 1 yang ditiadakan tidak bisa diisi dan tidak dihitung.
         $this->get($this->slotUrl(1, '2025-01-22'))->assertNotFound();
         // Kegiatan bebas tetap diabsen per kelas.
-        $this->put($this->slotUrl(6, '2025-01-22'), ['revision' => 0, 'statuses' => [$andi => $this->statusId('HADIR')]])
-            ->assertRedirect();
+        $this->put($this->slotUrl(6, '2025-01-22'), $this->sheet(6, 0, [$andi => $this->statusId('HADIR')]))
+            ->assertSessionHasNoErrors();
         $this->assertDatabaseHas('academic_attendance_sessions', [
             'class_id' => $class, 'attendance_date' => '2025-01-22', 'period_number' => 6, 'custom_label' => 'Class Meeting',
         ]);
@@ -219,17 +232,22 @@ class AcademicAttendanceTest extends TestCase
     public function test_academic_report_progress_and_scope(): void
     {
         $andi = $this->studentId('008');
-        $this->actor('akademik')->put($this->slotUrl(1), ['revision' => 0, 'statuses' => [$andi => $this->statusId('HADIR')]])->assertRedirect();
-        $this->put($this->slotUrl(2), ['revision' => 0, 'statuses' => [$andi => $this->statusId('ALPA')]])->assertRedirect();
+        $this->actor('akademik')->put($this->slotUrl(1), $this->sheet(1, 0, [$andi => $this->statusId('HADIR')]))->assertSessionHasNoErrors();
+        $this->put($this->slotUrl(2), $this->sheet(2, 0, [$andi => $this->statusId('ALPA')]))->assertSessionHasNoErrors();
 
         $query = '?from=2025-01-20&to=2025-01-20';
         $this->actor('admin')->get('/rekap-akademik'.$query)->assertOk()
             ->assertSee('Progres pengisian per kelas per hari')
-            ->assertSee('Kelas 8.1')->assertSee('Per mata pelajaran')->assertSee('Per guru')
+            ->assertSee('Kelas 8 Wustha')->assertSee('Per mata pelajaran')->assertSee('Per guru')
             ->assertSee('Per santri');
         $this->actor('wakur')->get('/rekap-akademik'.$query)->assertOk();
-        $this->actor('akademik')->get('/rekap-akademik'.$query)->assertOk()->assertSee('Kelas 8.1');
+        $this->actor('akademik')->get('/rekap-akademik'.$query)->assertOk()->assertSee('Kelas 8 Wustha');
         $this->actor('pengasuhan')->get('/rekap-akademik'.$query)->assertForbidden();
+
+        // Absen mingguan menandai santri yang hadir lalu Alpa pada hari yang sama.
+        $weekly = '/rekap-akademik/kelas?date=2025-01-20&class_id='.$this->classId();
+        $this->actor('wakur')->get($weekly)->assertOk()->assertSee('Indikasi cabut minggu ini')->assertSee('jam ke-2');
+        $this->actor('pengasuhan')->get($weekly)->assertForbidden();
 
         // Petugas tanpa kelas tidak melihat progres kelas orang lain.
         $other = User::factory()->create(['role' => 'akademik', 'must_change_password' => false]);

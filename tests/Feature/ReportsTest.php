@@ -23,7 +23,7 @@ class ReportsTest extends TestCase
 
     private function actor(string $role): static
     {
-        return $this->actingAs(User::where('email', $role.'@example.test')->firstOrFail());
+        return $this->actingAs(User::where('role', $role)->firstOrFail());
     }
 
     private function studentId(string $code = '001'): int
@@ -92,7 +92,7 @@ class ReportsTest extends TestCase
     {
         $student = $this->studentId();
         $activity = DB::table('activities')->where('name', 'Salat Zuhur')->value('id');
-        $actor = User::where('email', 'akademik@example.test')->value('id');
+        $actor = User::where('role', 'akademik')->value('id');
         $status = DB::table('attendance_statuses')->where('code', 'HADIR')->value('id');
         for ($day = 1; $day <= 26; $day++) {
             $session = DB::table('attendance_sessions')->insertGetId(['activity_id' => $activity, 'attendance_date' => sprintf('2024-12-%02d', $day)]);
